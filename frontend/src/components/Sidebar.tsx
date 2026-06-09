@@ -35,7 +35,7 @@ const Sidebar = () => {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await fetch("http://127.0.0.1:8000/");
+        const response = await fetch("http://127.0.0.1:8000/products");
         const data: FetchResponse = await response.json();
 
         const uniqueCategories = Array.from(
