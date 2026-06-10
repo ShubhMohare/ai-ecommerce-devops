@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useFilter } from "./useFilter";
+import { Link } from "react-router-dom";
 
 interface Product {
   category: string;
@@ -80,7 +81,7 @@ const Sidebar = () => {
   return (
     <div className="w-64 ml-10 p-5 h-screen">
       <h1 className="text-2xl font-bold mb-10 mt-4">E-Commerce</h1>
-
+      <Link to="/payment">Go to Payment</Link>
       <section>
         <input
           type="text"

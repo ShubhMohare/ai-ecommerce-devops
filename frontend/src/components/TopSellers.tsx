@@ -6,6 +6,11 @@ interface Author {
   image: string;
 }
 
+interface User {
+  name: { first: string; last: string };
+  picture: { medium: string };
+}
+
 const TopSellers = () => {
   const [authors, setAuthors] = useState<Author[]>([]);
 
@@ -15,7 +20,7 @@ const TopSellers = () => {
         const response = await fetch("https://randomuser.me/api/?results=5");
         const data = await response.json();
 
-        const authorData: Author[] = data.results.map((user: any) => ({
+        const authorData: Author[] = data.results.map((user: User) => ({
           name: `${user.name.first} ${user.name.last}`,
           isFollowing: false,
           image: user.picture.medium,

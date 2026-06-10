@@ -25,10 +25,10 @@ const MainContent = () => {
   const itemsPerPage = 12;
 
   useEffect(() => {
-    let url = `http://localhost:8000/products?limit=${itemsPerPage}&skip=${(currentPage - 1) * itemsPerPage}`;
+    let url = `/products?limit=${itemsPerPage}&skip=${(currentPage - 1) * itemsPerPage}`;
 
     if (keyword) {
-      url = `http://localhost:8000/products/search?q=${keyword}`;
+      url = `/products/search?q=${keyword}`;
     }
 
     axios

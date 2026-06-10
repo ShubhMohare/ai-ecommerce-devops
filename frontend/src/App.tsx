@@ -2,6 +2,7 @@ import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
 import MainContent from "./components/MainContent";
 import ProductDetail from "./components/ProductDetail";
+import Payment from "./components/Payment";
 import TopSellers from "./components/TopSellers";
 import PopularBlogs from "./components/PopularBlogs";
 
@@ -11,10 +12,11 @@ function App() {
       <div className="flex h-screen">
         <Sidebar />
 
-        <div className="rounded w-full flex justify-center flex-wrap">
+        <div className="rounded w-full flex justify-between flex-wrap">
           <Routes>
-            <Route path="/" element={<MainContent />}></Route>
-            <Route path="/product/:id" element={<ProductDetail />}></Route>
+            <Route path="/" element={<MainContent />} />
+            <Route path="/product/:id" element={<ProductDetail />} />
+            <Route path="/payment" element={<Payment />} />
           </Routes>
 
           <div>

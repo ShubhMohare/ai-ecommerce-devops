@@ -2,17 +2,25 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
 
+interface Product {
+  thumbnail?: string;
+  title: string;
+  description: string;
+  price: number;
+  rating: number;
+}
+
 const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
-  const [product, setProduct] = useState<any>(null);
+  const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!id || id === "undefined") return;
     axios
-      .get(`http://localhost:8000/products/${id}`)
+      .get(`/products/${id}`)
       .then((response) => {
-        setProduct(response.data.product);
+        setProduct(response.data.product as Product);
         setLoading(false);
       })
       .catch((error) => {

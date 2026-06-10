@@ -23,7 +23,7 @@ class CreateCheckoutRequest(BaseModel):
     success_url: str
     cancel_url: str
 
-@router.post("/create-checkout", status_code=status.HTTP_200_OK)
+@router.post("/checkout", status_code=status.HTTP_200_OK)
 def create_checkout(payload: CreateCheckoutRequest):
     
     itemsToBuy = []
