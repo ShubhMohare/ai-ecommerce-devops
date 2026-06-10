@@ -9,6 +9,8 @@ interface BookCardProps {
 }
 
 const BookCard: React.FC<BookCardProps> = ({ id, title, image, price }) => {
+  if (!id) return null;
+
   return (
     <div className="border p-4 rounded">
       <Link to={`/product/${id}`}>

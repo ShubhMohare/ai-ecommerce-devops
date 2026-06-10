@@ -33,6 +33,7 @@ const MainContent = () => {
 
   const getFilteredProducts = () => {
     let filteredProducts = products;
+    console.log(filteredProducts);
 
     if (selectedCategory) {
       filteredProducts = filteredProducts.filter(
@@ -148,9 +149,9 @@ const MainContent = () => {
         </div>
 
         <div className="grid grid-cols-4 sm:grid-cols-3 md:grid-cols-4 gap-5">
-          {filteredProducts.map((product) => (
+          {filteredProducts.map((product, index) => (
             <BookCard
-              key={product.id}
+              key={product.id ?? index}
               id={product.id}
               title={product.title}
               image={product.thumbnail}
