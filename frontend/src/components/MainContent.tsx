@@ -1,14 +1,24 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useFilter } from "./useFilter";
 import { Tally3 } from "lucide-react";
 import axios from "axios";
 import BookCard from "./BookCard";
 
+interface Product {
+  id: string;
+  title: string;
+  category: string;
+  price: number;
+  rating: number;
+  thumbnail: string;
+  description?: string;
+}
+
 const MainContent = () => {
   const { searchQuery, selectedCategory, minPrice, maxPrice, keyword } =
     useFilter();
 
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [filter, setFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -106,7 +116,7 @@ const MainContent = () => {
   };
 
   return (
-    <section className="xl:w-220 lg:w-220 sm:w-160 xs:w-[20rem] p-5">
+    <section className="ml-10 xl:w-220 lg:w-220 sm:w-160 xs:w-[20rem] p-5">
       <div className="mb-5">
         <div className="flex flex-col sm:flex-row justify-between items-center">
           <div className="relative mb-5 mt-5">
@@ -156,6 +166,7 @@ const MainContent = () => {
               title={product.title}
               image={product.thumbnail}
               price={product.price}
+              description={product.description}
             />
           ))}
         </div>

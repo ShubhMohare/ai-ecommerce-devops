@@ -27,19 +27,21 @@ const ProductDetail = () => {
   if (!product) return <div className="p-5">Product not found.</div>;
 
   return (
-    <div className="p-8 max-w-xl">
-      <Link to="/" className="text-blue-500 underline mb-4 block">
+    <div className="ml-10 p-5 w-[60%]">
+      <Link to="/" className="mb-5 px-4 py-2 bg-black text-white rounded">
         ← Back
       </Link>
       <img
         src={product.thumbnail}
         alt={product.title}
-        className="w-full h-64 object-cover rounded mb-4"
+        className="mt-5 w-[50%] h-auto mb-5"
       />
       <h1 className="text-2xl font-bold mb-2">{product.title}</h1>
-      <p className="text-gray-500 mb-1 capitalize">{product.category}</p>
-      <p className="text-lg font-semibold mb-1">${product.price}</p>
-      <p className="text-yellow-500">Rating: {product.rating} / 5</p>
+      <p className="text-gray-500 mb-1 capitalize">{product.description}</p>
+      <div className="flex">
+        <p>Price: ${product.price}</p>
+        <p className="ml-10">Rating: {product.rating}</p>
+      </div>
     </div>
   );
 };

@@ -6,9 +6,16 @@ interface BookCardProps {
   title: string;
   image: string;
   price: number;
+  description?: string;
 }
 
-const BookCard: React.FC<BookCardProps> = ({ id, title, image, price }) => {
+const BookCard: React.FC<BookCardProps> = ({
+  id,
+  title,
+  image,
+  price,
+  description,
+}) => {
   if (!id) return null;
 
   return (
@@ -20,6 +27,11 @@ const BookCard: React.FC<BookCardProps> = ({ id, title, image, price }) => {
           className="w-full h-32 object-cover mb-2"
         />
         <h2 className="font-bold">{title}</h2>
+        {description ? (
+          <p className="text-sm text-gray-600 mt-1 line-clamp-3">
+            {description}
+          </p>
+        ) : null}
         <p>${price}</p>
       </Link>
     </div>
