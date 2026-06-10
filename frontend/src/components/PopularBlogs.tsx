@@ -30,7 +30,7 @@ const PopularBlogs = () => {
   ];
 
   return (
-    <div className="bg-white p-5 w-92 mt-4 border ml-5 rounded">
+    <div className="bg-white p-5 mx-20 mt-5 border w-92 rounded">
       <h2 className="text-xl font-bold mb-5">Popular Blogs</h2>
       <ul>
         {blogs.map((blog, index) => (

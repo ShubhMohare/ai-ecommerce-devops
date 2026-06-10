@@ -39,7 +39,7 @@ const TopSellers = () => {
   };
 
   return (
-    <div className="bg-white p-5 mx-20 border w-92 rounded">
+    <div className="bg-white p-5 mt-15 mx-20 border w-92 rounded">
       <h2 className="text-xl font-bold mb-5">Top Sellers</h2>
 
       <ul>
