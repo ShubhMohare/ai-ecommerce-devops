@@ -79,9 +79,19 @@ const Sidebar = () => {
   };
 
   return (
-    <div className="w-64 ml-10 p-5 h-screen">
+    <div className="w-82 p-5 h-screen">
       <h1 className="text-2xl font-bold mb-10 mt-4">E-Commerce</h1>
-      <Link to="/payment">Go to Payment</Link>
+      <nav className="mb-5">
+        <Link to="/login" className=" p-1 border bg-blue-200 rounded-md ">
+          Login
+        </Link>
+        <Link
+          to="/register"
+          className="ml-2 p-1 border bg-blue-200 rounded-md "
+        >
+          Register
+        </Link>
+      </nav>
       <section>
         <input
           type="text"
@@ -91,7 +101,7 @@ const Sidebar = () => {
           onChange={(e) => setSearchQuery(e.target.value)}
         />
 
-        <div className="flex justify-center items-center">
+        <div className="flex justify-center items-center mt-3">
           <input
             type="text"
             className="border-2 mr-2 px-5 py-3 mb-3 w-full"
