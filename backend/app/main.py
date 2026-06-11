@@ -55,4 +55,5 @@ def read_product(id: str):
     product = next((p for p in PRODUCTS if p["id"] == id), None)
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")
-    return product
+    
+    return {"product": product}
