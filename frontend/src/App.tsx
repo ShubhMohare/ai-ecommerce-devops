@@ -13,7 +13,7 @@ function MainLayout({ children }: { children: React.ReactNode }) {
     <div className="flex h-screen justify-center">
       <Sidebar />
 
-      <div className="rounded w-full flex justify-between flex-wrap">
+      <div className="rounded w-full flex justify-between ">
         <div className="items-center">{children}</div>
 
         <div>
@@ -34,7 +34,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/product/:id" element={<ProductDetail />} />
-          <Route path="/payment" element={<Payment />} />
+          <Route path="/t" element={<Payment />} />
         </Routes>
       </MainLayout>
     </Router>

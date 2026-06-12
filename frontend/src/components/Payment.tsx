@@ -1,30 +1,26 @@
+import axios from "axios";
 import React from "react";
 
 const Payment = () => {
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     try {
       const SUCCESS_URL = import.meta.env.VITE_SUCCESS_URL;
       const CANCEL_URL = import.meta.env.VITE_CANCEL_URL;
 
-      const resp = await fetch("/payment/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: [
-            {
-              amount: 5,
-              quantity: 5,
-            },
-          ],
-          success_url: SUCCESS_URL,
-          cancel_url: CANCEL_URL,
-        }),
+      const resp = await axios.post("/payment/checkout", {
+        items: [
+          {
+            amount: 5,
+            quantity: 5,
+          },
+        ],
+        success_url: SUCCESS_URL,
+        cancel_url: CANCEL_URL,
       });
 
-      if (!resp.ok) throw new Error(`Server ${resp.status}`);
-      const json = await resp.json();
+      const json = resp.data;
 
       console.log("success", json);
       window.location.replace(json.url);
