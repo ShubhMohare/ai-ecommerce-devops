@@ -11,9 +11,8 @@ import Login from "./pages/Login/Login";
 function MainLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-screen justify-center">
-      <Sidebar />
-
       <div className="rounded w-full flex justify-between ">
+        <Sidebar />
         <div className="items-center">{children}</div>
 
         <div>
