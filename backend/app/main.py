@@ -1,20 +1,19 @@
+import os
+
 from dotenv import load_dotenv
 from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
-from . import payment
+from .routers import users, payment
 
 load_dotenv()
 
 app = FastAPI()
 app.include_router(payment.router)
+app.include_router(users.router)
 
-origins = [
-    "http://localhost.tiangolo.com",
-    "https://localhost.tiangolo.com",
-    "http://localhost",
-    "http://localhost",
-]
-
+origins = os.getenv("ALLOWED_ORIGINS", [
+    "http://localhost:3000",
+])
 
 app.add_middleware(
     CORSMiddleware,

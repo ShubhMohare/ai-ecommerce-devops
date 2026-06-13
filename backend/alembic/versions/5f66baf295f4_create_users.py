@@ -26,7 +26,7 @@ def upgrade() -> None:
         sa.Column("id", sa.UUID(as_uuid=True), primary_key=True, default=uuid.uuid4),
         sa.Column("username", sa.String),
         sa.Column("hashed_password", sa.String),
-        sa.Column("role", sa.Integer),
+        sa.Column("role", sa.String),
         sa.Column("is_active", sa.Boolean),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now()),
     )
