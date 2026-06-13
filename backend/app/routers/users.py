@@ -17,13 +17,13 @@ bcrypt_context = CryptContext(schemes=["bcrypt"],
 
 db_dependency = Annotated[Session, Depends(get_db)]
 
-@router.get("/", response_model=list[UserResponse], status_code=status.HTTP_200_OK)
+@router.get("", response_model=list[UserResponse], status_code=status.HTTP_200_OK)
 async def read_users(db: db_dependency):
     users = db.query(Users).all()
     
     return [UserResponse.model_validate(u) for u in users]
 
-@router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def create_user(db: db_dependency,
                       create_user_request: CreateUserRequest):
     user_model = db.query(Users).filter(Users.username == create_user_request.username).first()
