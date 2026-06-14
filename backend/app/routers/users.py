@@ -30,40 +30,15 @@ async def read_users(db: db_dependency):
 async def create_user(db: db_dependency,
                       create_user_request: CreateUserRequest):
 
-    errors: dict = {}
-    username = (create_user_request.username or "").strip()
-    password = create_user_request.password or ""
-    confirm = create_user_request.confirm_password or ""
+    username = create_user_request.username.strip()
 
-    username_regex = re.compile(r"^[a-zA-Z0-9_]{3,20}$")
-    min_password_length = 8
-
-    if not username:
-        errors["username"] = "This field is required."
-    elif not username_regex.match(username):
-        errors["username"] = "Username must be 3–20 chars: letters, numbers, or _."
-
-    if not password:
-        errors["password"] = "This field is required."
-    elif len(password) < min_password_length:
-        errors["password"] = f"Password must be ≥ {min_password_length} characters."
-
-    if not confirm:
-        errors["confirm_password"] = "This field is required."
-    elif password != confirm:
-        errors["confirm_password"] = "Passwords do not match."
-
-    if errors:
-        return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"errors": errors})
-
-    # uniqueness check
     user_model = db.query(Users).filter(Users.username == username).first()
     if user_model is not None:
         return JSONResponse(status_code=status.HTTP_409_CONFLICT, content={"message": "User already exists"})
 
     create_user_model = Users(
         username=username,
-        hashed_password=bcrypt_context.hash(password),
+        hashed_password=bcrypt_context.hash(create_user_request.password),
         role="customer",
         is_active=True
     )

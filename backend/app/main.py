@@ -4,6 +4,9 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 from .routers import users, payment
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi import Request
 
 load_dotenv()
 
@@ -22,6 +25,25 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    errors: dict = {}
+    for err in exc.errors():
+        loc = err.get("loc", [])
+
+        field = None
+        if len(loc) >= 2 and loc[0] == "body":
+            field = loc[1]
+        elif len(loc) > 0:
+            field = loc[-1]
+        msg = err.get("msg")
+        if field:
+            if field not in errors:
+                errors[field] = msg
+
+    return JSONResponse(status_code=400, content={"errors": errors})
 
 PRODUCTS = [
     {"id": "1", "title": "The Great Gatsby", "category": "fiction", "price": 12.99, "rating": 4.5, "thumbnail": "https://covers.openlibrary.org/b/id/8225261-M.jpg"},

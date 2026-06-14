@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import AuthForm from "../../components/AuthForm";
 import { IoIosEyeOff, IoIosEye } from "react-icons/io";
 
 type FormValues = {
@@ -24,6 +25,7 @@ function Register() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const handleToggle = () => setShowPassword((s) => !s);
@@ -111,6 +113,7 @@ function Register() {
     // success
     console.log("submit", values);
     try {
+      setIsSubmitting(true);
       await axios.post("/users", {
         username: values.username,
         password: values.password,
@@ -136,125 +139,117 @@ function Register() {
         }
       }
       setServerError("An unexpected error occurred. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const hasErrors = Object.keys(errors).length > 0;
 
   return (
-    <form
+    <AuthForm
+      title="Create an Account"
       onSubmit={handleForm}
-      className="mt-20 mx-auto p-5 w-full items-center"
+      isSubmitting={isSubmitting}
+      disabledSubmit={hasErrors}
+      submitLabel="Create account"
     >
-      <h1 className="text-center">Create an Account</h1>
       {serverError && (
         <div className="w-full max-w-sm text-red-600 mb-2">{serverError}</div>
       )}
-      <div className="flex flex-col items-start justify-center m-5 gap-4 w-100 w-max-sm">
-        <div className="w-full mb-4">
-          <label
-            htmlFor="username"
-            className="block text-sm font-medium text-slate-700 mb-1"
-          >
-            Username
-          </label>
-          <input
-            id="username"
-            type="text"
-            name="username"
-            className="w-full bg-transparent placeholder:text-slate-400 text-slate-700 text-sm border border-slate-200 rounded-md px-3 py-2 transition duration-300 ease focus:outline-none focus:border-blue-500 hover:border-blue-300 shadow-sm focus:shadow"
-            placeholder="Username"
-            onChange={handleChange}
-            onBlur={handleBlur}
-            value={values.username}
-          />
-          {errors.username && (
-            <div style={{ color: "red" }}>{errors.username}</div>
-          )}
-        </div>
 
-        <div className="w-full mb-4">
-          <label
-            htmlFor="password"
-            className="block text-sm font-medium text-slate-700 mb-1"
-          >
-            Password
-          </label>
-          <div className="relative">
-            <input
-              id="password"
-              type={inputType}
-              name="password"
-              className="w-full pr-10 bg-transparent placeholder:text-slate-400 text-slate-700 text-sm border border-slate-200 rounded-md px-3 py-2 transition duration-300 ease focus:outline-none focus:border-blue-500 hover:border-blue-300 shadow-sm focus:shadow"
-              placeholder="Password"
-              maxLength={15}
-              value={values.password}
-              onChange={handleChange}
-              onBlur={handleBlur}
-            />
-            <button
-              type="button"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-600"
-              onClick={handleToggle}
-              aria-hidden
-            >
-              {showPassword ? <IoIosEye /> : <IoIosEyeOff />}
-            </button>
-          </div>
-          {errors.password && (
-            <div style={{ color: "red" }}>{errors.password}</div>
-          )}
-        </div>
-
-        <div className="w-full mb-4">
-          <label
-            htmlFor="confirm_password"
-            className="block text-sm font-medium text-slate-700 mb-1"
-          >
-            Confirm Password
-          </label>
-          <div className="relative">
-            <input
-              id="confirm_password"
-              type={inputTypeConfirm}
-              name="confirm_password"
-              className="w-full pr-10 bg-transparent placeholder:text-slate-400 text-slate-700 text-sm border border-slate-200 rounded-md px-3 py-2 transition duration-300 ease focus:outline-none focus:border-blue-500 hover:border-blue-300 shadow-sm focus:shadow"
-              placeholder="Confirm Password"
-              maxLength={15}
-              value={values.confirm_password}
-              onChange={handleChange}
-              onBlur={handleBlur}
-            />
-            <button
-              type="button"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-600"
-              onClick={handleToggleConfirm}
-              aria-hidden
-            >
-              {showConfirmPassword ? <IoIosEye /> : <IoIosEyeOff />}
-            </button>
-          </div>
-          {errors.confirm_password && (
-            <div style={{ color: "red" }}>{errors.confirm_password}</div>
-          )}
-        </div>
-
-        <button
-          type="submit"
-          disabled={hasErrors}
-          className={`w-full mb-16 py-2 rounded mt-5 ${
-            hasErrors
-              ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-              : "bg-blue-400 text-white hover:bg-blue-500"
-          }`}
+      <div className="w-full mb-4">
+        <label
+          htmlFor="username"
+          className="block text-sm font-medium text-slate-700 mb-1"
         >
-          Submit
-        </button>
-        {submitted && Object.keys(errors).length === 0 && (
-          <div role="status">Form submitted successfully</div>
+          Username
+        </label>
+        <input
+          id="username"
+          type="text"
+          name="username"
+          className="w-full bg-transparent placeholder:text-slate-400 text-slate-700 text-sm border border-slate-200 rounded-md px-3 py-2 transition duration-300 ease focus:outline-none focus:border-blue-500 hover:border-blue-300 shadow-sm focus:shadow"
+          placeholder="Username"
+          onChange={handleChange}
+          onBlur={handleBlur}
+          value={values.username}
+        />
+        {errors.username && (
+          <div style={{ color: "red" }}>{errors.username}</div>
         )}
       </div>
-    </form>
+
+      <div className="w-full mb-4">
+        <label
+          htmlFor="password"
+          className="block text-sm font-medium text-slate-700 mb-1"
+        >
+          Password
+        </label>
+        <div className="relative">
+          <input
+            id="password"
+            type={inputType}
+            name="password"
+            className="w-full pr-10 bg-transparent placeholder:text-slate-400 text-slate-700 text-sm border border-slate-200 rounded-md px-3 py-2 transition duration-300 ease focus:outline-none focus:border-blue-500 hover:border-blue-300 shadow-sm focus:shadow"
+            placeholder="Password"
+            maxLength={15}
+            value={values.password}
+            onChange={handleChange}
+            onBlur={handleBlur}
+          />
+          <button
+            type="button"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-600"
+            onClick={handleToggle}
+            aria-hidden
+          >
+            {showPassword ? <IoIosEye /> : <IoIosEyeOff />}
+          </button>
+        </div>
+        {errors.password && (
+          <div style={{ color: "red" }}>{errors.password}</div>
+        )}
+      </div>
+
+      <div className="w-full mb-4">
+        <label
+          htmlFor="confirm_password"
+          className="block text-sm font-medium text-slate-700 mb-1"
+        >
+          Confirm Password
+        </label>
+        <div className="relative">
+          <input
+            id="confirm_password"
+            type={inputTypeConfirm}
+            name="confirm_password"
+            className="w-full pr-10 bg-transparent placeholder:text-slate-400 text-slate-700 text-sm border border-slate-200 rounded-md px-3 py-2 transition duration-300 ease focus:outline-none focus:border-blue-500 hover:border-blue-300 shadow-sm focus:shadow"
+            placeholder="Confirm Password"
+            maxLength={15}
+            value={values.confirm_password}
+            onChange={handleChange}
+            onBlur={handleBlur}
+          />
+          <button
+            type="button"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-600"
+            onClick={handleToggleConfirm}
+            aria-hidden
+          >
+            {showConfirmPassword ? <IoIosEye /> : <IoIosEyeOff />}
+          </button>
+        </div>
+        {errors.confirm_password && (
+          <div style={{ color: "red" }}>{errors.confirm_password}</div>
+        )}
+      </div>
+
+      {submitted && Object.keys(errors).length === 0 && (
+        <div role="status">Form submitted successfully</div>
+      )}
+    </AuthForm>
   );
 }
 
