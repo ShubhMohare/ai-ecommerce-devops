@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { IoIosEyeOff, IoIosEye } from "react-icons/io";
 
 type FormValues = {
@@ -22,6 +23,8 @@ function Register() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const handleToggle = () => setShowPassword((s) => !s);
   const handleToggleConfirm = () => setShowConfirmPassword((s) => !s);
@@ -108,19 +111,31 @@ function Register() {
     // success
     console.log("submit", values);
     try {
-      const resp = await axios.post("/users", {
+      await axios.post("/users", {
         username: values.username,
         password: values.password,
         confirm_password: values.confirm_password,
       });
 
-      if (resp.status < 200 || resp.status >= 300) {
-        throw new Error(`HTTP ${resp.status}`);
-      }
-
-      console.log("user registered");
+      navigate("/login", { state: { registered: true } });
     } catch (e) {
       console.error(e);
+
+      if (axios.isAxiosError(e)) {
+        const data = e.response?.data;
+        if (data) {
+          if (data.errors && typeof data.errors === "object") {
+            setErrors((prev) => ({ ...prev, ...(data.errors as FormErrors) }));
+            setServerError(null);
+            return;
+          }
+          if (data.message) {
+            setServerError(String(data.message));
+            return;
+          }
+        }
+      }
+      setServerError("An unexpected error occurred. Please try again.");
     }
   };
 
@@ -132,6 +147,9 @@ function Register() {
       className="mt-20 mx-auto p-5 w-full items-center"
     >
       <h1 className="text-center">Create an Account</h1>
+      {serverError && (
+        <div className="w-full max-w-sm text-red-600 mb-2">{serverError}</div>
+      )}
       <div className="flex flex-col items-start justify-center m-5 gap-4 w-100 w-max-sm">
         <div className="w-full mb-4">
           <label

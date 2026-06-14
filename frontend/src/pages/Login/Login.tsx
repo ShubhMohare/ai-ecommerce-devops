@@ -1,9 +1,12 @@
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import { IoIosEyeOff, IoIosEye } from "react-icons/io";
 
 function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const location = useLocation();
+  const registered = Boolean(location.state && location.state.registered);
 
   const handleToggle = () => setShowPassword((s) => !s);
   const inputType = showPassword ? "text" : "password";
@@ -14,6 +17,11 @@ function Login() {
     <form className="mt-20 ml-10 xl:w-250 lg:w-220 sm:w-160 xs:w-[20rem] p-5 ">
       <div className="flex flex-col  items-center justify-center m-5 gap-4 ">
         <h1 className="text-center">Login</h1>
+        {registered && (
+          <div className="w-full max-w-sm text-green-600 mb-2">
+            Your account was created successfully. Please log in.
+          </div>
+        )}
 
         <div>
           <input
