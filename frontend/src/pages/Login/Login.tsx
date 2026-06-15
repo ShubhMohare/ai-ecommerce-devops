@@ -1,23 +1,52 @@
 import { useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { IoIosEyeOff, IoIosEye } from "react-icons/io";
 import AuthForm from "../../components/AuthForm";
+import axios from "axios";
+
+type FormValues = {
+  username: string;
+  password: string;
+};
 
 function Login() {
-  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const registered = Boolean(location.state && location.state.registered);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [values, setValues] = useState<FormValues>({
+    username: "",
+    password: "",
+  });
 
   const handleToggle = () => setShowPassword((s) => !s);
   const inputType = showPassword ? "text" : "password";
 
-  const handleForm = (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleForm = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
-    // TODO: replace with real login call
-    setTimeout(() => setIsSubmitting(false), 600);
+
+    try {
+      const resp = await axios.post(
+        "/auth/token",
+        new URLSearchParams({
+          username: values.username,
+          password: values.password,
+        }),
+        { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
+      );
+
+      const token = resp.data?.access_token;
+      if (token) {
+        localStorage.setItem("access_token", token);
+        navigate("/");
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setTimeout(() => setIsSubmitting(false), 600);
+    }
   };
 
   return (
@@ -41,7 +70,12 @@ function Login() {
           Username
         </label>
         <input
+          id="username"
           type="text"
+          value={values.username}
+          onChange={(e) =>
+            setValues((v) => ({ ...v, username: e.target.value }))
+          }
           className="w-full bg-transparent placeholder:text-slate-400 text-slate-700 text-sm border border-slate-200 rounded-md px-3 py-2 transition duration-300 ease focus:outline-none focus:border-blue-500 hover:border-blue-300 shadow-sm focus:shadow"
           placeholder="Username"
         />
@@ -54,23 +88,27 @@ function Login() {
         >
           Password
         </label>
-        <input
-          type={inputType}
-          name="password"
-          className="w-full pr-10 bg-transparent placeholder:text-slate-400 text-slate-700 text-sm border border-slate-200 rounded-md px-3 py-2 transition duration-300 ease focus:outline-none focus:border-blue-500 hover:border-blue-300 shadow-sm focus:shadow"
-          placeholder="Password"
-          maxLength={15}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <button
-          type="button"
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-600"
-          onClick={handleToggle}
-          aria-hidden
-        >
-          {showPassword ? <IoIosEye /> : <IoIosEyeOff />}
-        </button>
+        <div className="relative">
+          <input
+            type={inputType}
+            name="password"
+            className="w-full pr-10 bg-transparent placeholder:text-slate-400 text-slate-700 text-sm border border-slate-200 rounded-md px-3 py-2 transition duration-300 ease focus:outline-none focus:border-blue-500 hover:border-blue-300 shadow-sm focus:shadow"
+            placeholder="Password"
+            maxLength={15}
+            value={values.password}
+            onChange={(e) =>
+              setValues((v) => ({ ...v, password: e.target.value }))
+            }
+          />
+          <button
+            type="button"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-600"
+            onClick={handleToggle}
+            aria-hidden
+          >
+            {showPassword ? <IoIosEye /> : <IoIosEyeOff />}
+          </button>
+        </div>
       </div>
     </AuthForm>
   );

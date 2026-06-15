@@ -34,7 +34,7 @@ async def create_user(db: db_dependency,
 
     user_model = db.query(Users).filter(Users.username == username).first()
     if user_model is not None:
-        return JSONResponse(status_code=status.HTTP_409_CONFLICT, content={"message": "User already exists"})
+        return HTTPException(status_code=status.HTTP_409_CONFLICT, content={"message": "User already exists"})
 
     create_user_model = Users(
         username=username,
