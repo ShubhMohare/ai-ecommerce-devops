@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useFilter } from "./useFilter";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import useAuth from "../contexts/useAuth";
+import axios from "axios";
 
 interface Product {
   category: string;
@@ -22,6 +24,30 @@ const Sidebar = () => {
     setMaxPrice,
     setKeyword,
   } = useFilter();
+
+  const { accessToken, setAccessToken } = useAuth();
+  const navigate = useNavigate();
+
+  // Decode username from JWT payload (no verification needed client-side)
+  const username = (() => {
+    if (!accessToken) return null;
+    try {
+      const payload = accessToken.split(".")[1];
+      const padded = payload + "=".repeat((4 - (payload.length % 4)) % 4);
+      return JSON.parse(atob(padded)).sub as string;
+    } catch {
+      return null;
+    }
+  })();
+
+  const handleLogout = async () => {
+    try {
+      await axios.post("/auth/logout", null, { withCredentials: true });
+    } finally {
+      setAccessToken(null);
+      navigate("/login");
+    }
+  };
 
   const [categories, setCategories] = useState<string[]>([]);
   const [keywords] = useState<string[]>([
@@ -82,15 +108,31 @@ const Sidebar = () => {
     <div className="w-82 p-5 h-screen">
       <h1 className="text-2xl font-bold mb-10 mt-4">E-Commerce</h1>
       <nav className="mb-5">
-        <Link to="/login" className=" p-1 border bg-blue-200 rounded-md ">
-          Login
-        </Link>
-        <Link
-          to="/register"
-          className="ml-2 p-1 border bg-blue-200 rounded-md "
-        >
-          Register
-        </Link>
+        {username ? (
+          <>
+            <span className="p-1 border bg-blue-100 rounded-md font-medium">
+              {username}
+            </span>
+            <button
+              onClick={handleLogout}
+              className="ml-2 p-1 border bg-red-200 rounded-md hover:bg-red-300"
+            >
+              Logout
+            </button>
+          </>
+        ) : (
+          <>
+            <Link to="/login" className="p-1 border bg-blue-200 rounded-md">
+              Login
+            </Link>
+            <Link
+              to="/register"
+              className="ml-2 p-1 border bg-blue-200 rounded-md"
+            >
+              Register
+            </Link>
+          </>
+        )}
       </nav>
       <section>
         <input

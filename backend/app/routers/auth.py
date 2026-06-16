@@ -1,11 +1,14 @@
 from datetime import datetime, timedelta, timezone
+import hashlib
 import os
+import secrets
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models.users import Users
+from ..models.refresh_token import RefreshToken
 from ..schemas.users import CreateUserRequest, UserResponse
 from passlib.context import CryptContext
 from starlette import status
@@ -16,6 +19,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 SECRET_KEY = os.getenv("SECRET_KEY", "")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
+REFRESH_EXPIRE_DAYS = int(os.getenv("REFRESH_EXPIRE_DAYS", "30"))
 
 bcrypt_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_bearer = OAuth2PasswordBearer(tokenUrl="/auth/token")
@@ -45,6 +49,35 @@ def create_access_token(username: str, user_id: str, expires_delta: timedelta):
     return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
+def _hash_token(raw: str) -> str:
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def issue_refresh_token(user: Users, db: Session, response: Response) -> None:
+    """Generate an opaque refresh token, persist its hash to DB, set HttpOnly cookie."""
+    raw_token = secrets.token_urlsafe(64)
+    token_hash = _hash_token(raw_token)
+    expires_at = datetime.now(timezone.utc) + timedelta(days=REFRESH_EXPIRE_DAYS)
+
+    db_token = RefreshToken(
+        token_hash=token_hash,
+        user_id=user.id,
+        expires_at=expires_at,
+        revoked=False,
+    )
+    db.add(db_token)
+    db.commit()
+
+    response.set_cookie(
+        key="refresh_token",
+        value=raw_token,
+        httponly=True,
+        secure=True,
+        samesite="lax",
+        max_age=REFRESH_EXPIRE_DAYS * 24 * 3600,
+    )
+
+
 async def get_current_user(token: Annotated[str, Depends(oauth2_bearer)], db: db_dependency):
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
@@ -62,8 +95,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_bearer)], db: db
 
 
 @router.post("/register", response_model=Token)
-async def register(request: Request, create_user_request: CreateUserRequest, db: db_dependency):
-    # check existing
+async def register(request: Request, create_user_request: CreateUserRequest, db: db_dependency, response: Response):
     existing = db.query(Users).filter(Users.username == create_user_request.username).first()
     if existing is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="User already exists")
@@ -73,23 +105,66 @@ async def register(request: Request, create_user_request: CreateUserRequest, db:
         hashed_password=bcrypt_context.hash(create_user_request.password),
         is_active=True,
     )
-
     db.add(user_model)
     db.commit()
     db.refresh(user_model)
 
-    token = create_access_token(user_model.username, user_model.id, timedelta(minutes=20))
-    return {"access_token": token, "token_type": "bearer"}
+    access = create_access_token(user_model.username, user_model.id, timedelta(minutes=20))
+    issue_refresh_token(user_model, db, response)
+    return {"access_token": access, "token_type": "bearer"}
 
 
 @router.post("/token", response_model=Token)
-async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: db_dependency):
+async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: db_dependency, response: Response):
     user = authenticate_user(form_data.username, form_data.password, db)
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
 
-    token = create_access_token(user.username, user.id, timedelta(minutes=20))
-    return {"access_token": token, "token_type": "bearer"}
+    access = create_access_token(user.username, user.id, timedelta(minutes=20))
+    issue_refresh_token(user, db, response)
+    return {"access_token": access, "token_type": "bearer"}
+
+
+@router.post("/refresh", response_model=Token)
+async def refresh_token(request: Request, db: db_dependency, response: Response):
+    raw_token = request.cookies.get("refresh_token")
+    if not raw_token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing refresh token")
+
+    token_hash = _hash_token(raw_token)
+    db_token = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
+
+    if (
+        db_token is None
+        or db_token.revoked
+        or db_token.expires_at < datetime.now(timezone.utc)
+    ):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token")
+
+    user = db.query(Users).filter(Users.id == db_token.user_id).first()
+    if user is None or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
+
+    db_token.revoked = True
+    db.commit()
+
+    new_access = create_access_token(user.username, user.id, timedelta(minutes=20))
+    issue_refresh_token(user, db, response)
+    return {"access_token": new_access, "token_type": "bearer"}
+
+
+@router.post("/logout")
+async def logout(request: Request, db: db_dependency, response: Response):
+    raw_token = request.cookies.get("refresh_token")
+    if raw_token:
+        token_hash = _hash_token(raw_token)
+        db_token = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
+        if db_token:
+            db_token.revoked = True
+            db.commit()
+
+    response.delete_cookie("refresh_token")
+    return {"msg": "logged out"}
 
 
 @router.get("/me", response_model=UserResponse)

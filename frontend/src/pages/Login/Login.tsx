@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { IoIosEyeOff, IoIosEye } from "react-icons/io";
 import AuthForm from "../../components/AuthForm";
 import axios from "axios";
+import useAuth from "../../contexts/useAuth";
 
 type FormValues = {
   username: string;
@@ -23,6 +24,8 @@ function Login() {
   const handleToggle = () => setShowPassword((s) => !s);
   const inputType = showPassword ? "text" : "password";
 
+  const { setAccessToken } = useAuth();
+
   const handleForm = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -34,12 +37,15 @@ function Login() {
           username: values.username,
           password: values.password,
         }),
-        { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
+        {
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          withCredentials: true,
+        }
       );
 
       const token = resp.data?.access_token;
       if (token) {
-        localStorage.setItem("access_token", token);
+        setAccessToken(token);
         navigate("/");
       }
     } catch (err) {

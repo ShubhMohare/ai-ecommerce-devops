@@ -7,8 +7,20 @@ import PopularBlogs from "./components/PopularBlogs";
 import Home from "./pages/Home/Home";
 import Register from "./pages/Register/Register";
 import Login from "./pages/Login/Login";
+import { AuthProvider } from "./contexts/AuthContext";
+import useAuth from "./contexts/useAuth";
 
 function MainLayout({ children }: { children: React.ReactNode }) {
+  const { isRestoring } = useAuth();
+
+  if (isRestoring) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <span className="text-gray-500">Loading...</span>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-screen justify-center">
       <div className="rounded w-full flex justify-between ">
@@ -27,15 +39,17 @@ function MainLayout({ children }: { children: React.ReactNode }) {
 function App() {
   return (
     <Router>
-      <MainLayout>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/product/:id" element={<ProductDetail />} />
-          <Route path="/t" element={<Payment />} />
-        </Routes>
-      </MainLayout>
+      <AuthProvider>
+        <MainLayout>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/product/:id" element={<ProductDetail />} />
+            <Route path="/t" element={<Payment />} />
+          </Routes>
+        </MainLayout>
+      </AuthProvider>
     </Router>
   );
 }
