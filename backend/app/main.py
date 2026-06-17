@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
-from .routers import users, payment, auth
+from .routers import users, payment, auth, admin
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi import Request
@@ -14,6 +14,7 @@ app = FastAPI()
 app.include_router(payment.router)
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(admin.router)
 
 origins = os.getenv("ALLOWED_ORIGINS", [
     "http://localhost:3000",

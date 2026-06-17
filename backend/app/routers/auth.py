@@ -42,8 +42,8 @@ def authenticate_user(username: str, password: str, db: Session):
     return user
 
 
-def create_access_token(username: str, user_id: str, expires_delta: timedelta):
-    encode = {"sub": username, "id": str(user_id)}
+def create_access_token(username: str, user_id: str, role: str, expires_delta: timedelta):
+    encode = {"sub": username, "id": str(user_id), "role": role}
     expires = datetime.now(timezone.utc) + expires_delta
     encode.update({"exp": expires})
     return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
@@ -54,7 +54,6 @@ def _hash_token(raw: str) -> str:
 
 
 def issue_refresh_token(user: Users, db: Session, response: Response) -> None:
-    """Generate an opaque refresh token, persist its hash to DB, set HttpOnly cookie."""
     raw_token = secrets.token_urlsafe(64)
     token_hash = _hash_token(raw_token)
     expires_at = datetime.now(timezone.utc) + timedelta(days=REFRESH_EXPIRE_DAYS)
@@ -93,6 +92,14 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_bearer)], db: db
     except JWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
 
+from typing import Annotated as _Annotated
+
+
+def require_admin(user: _Annotated[Users, Depends(get_current_user)]):
+    if not getattr(user, "role", None) == "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admins only")
+    return user
+
 
 @router.post("/register", response_model=Token)
 async def register(request: Request, create_user_request: CreateUserRequest, db: db_dependency, response: Response):
@@ -109,7 +116,7 @@ async def register(request: Request, create_user_request: CreateUserRequest, db:
     db.commit()
     db.refresh(user_model)
 
-    access = create_access_token(user_model.username, user_model.id, timedelta(minutes=20))
+    access = create_access_token(user_model.username, user_model.id, user_model.role, timedelta(minutes=20))
     issue_refresh_token(user_model, db, response)
     return {"access_token": access, "token_type": "bearer"}
 
@@ -120,7 +127,7 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
 
-    access = create_access_token(user.username, user.id, timedelta(minutes=20))
+    access = create_access_token(user.username, user.id, user.role, timedelta(minutes=20))
     issue_refresh_token(user, db, response)
     return {"access_token": access, "token_type": "bearer"}
 
@@ -148,7 +155,7 @@ async def refresh_token(request: Request, db: db_dependency, response: Response)
     db_token.revoked = True
     db.commit()
 
-    new_access = create_access_token(user.username, user.id, timedelta(minutes=20))
+    new_access = create_access_token(user.username, user.id, user.role, timedelta(minutes=20))
     issue_refresh_token(user, db, response)
     return {"access_token": new_access, "token_type": "bearer"}
 
