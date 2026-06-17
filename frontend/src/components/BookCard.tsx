@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { useCart } from "../contexts/CartContext";
 
 interface BookCardProps {
   id: string;
@@ -21,19 +22,28 @@ const BookCard: React.FC<BookCardProps> = ({
   return (
     <div className="border p-4 rounded">
       <Link to={`/product/${id}`}>
-        <img
-          src={image}
-          alt={title}
-          className="w-full h-32 object-cover mb-2"
-        />
-        <h2 className="font-bold">{title}</h2>
-        {description ? (
-          <p className="text-sm text-gray-600 mt-1 line-clamp-3">
-            {description}
-          </p>
-        ) : null}
-        <p>${price}</p>
+        <img src={image} alt={title} className="w-full h-32 object-cover mb-2" />
       </Link>
+      <h2 className="font-bold">{title}</h2>
+      {description ? (
+        <p className="text-sm text-gray-600 mt-1 line-clamp-3">{description}</p>
+      ) : null}
+      <p>${price}</p>
+      <AddToCart id={id} title={title} price={price} />
+    </div>
+  );
+};
+
+const AddToCart: React.FC<{ id: string; title: string; price: number }> = ({ id, title, price }) => {
+  const { addItem } = useCart();
+  return (
+    <div className="mt-2">
+      <button
+        onClick={() => addItem({ id, title, price, qty: 1 })}
+        className="px-3 py-1 bg-blue-500 text-white rounded"
+      >
+        Add to cart
+      </button>
     </div>
   );
 };

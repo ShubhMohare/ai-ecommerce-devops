@@ -1,0 +1,698 @@
+import React, { useEffect, useRef, useState } from "react";
+import useAuth from "../../contexts/useAuth";
+
+type Product = {
+  id: string;
+  title: string;
+  category: string;
+  price: number;
+  rating: number;
+  img_key?: string;
+};
+
+type CreateForm = {
+  title: string;
+  category: string;
+  price: string;
+  rating: string;
+  img_key: string;
+};
+
+type CreateErrors = Partial<Record<keyof CreateForm, string>>;
+
+type Toast = { msg: string; type: "success" | "error" };
+
+function useToast() {
+  const [toast, setToast] = useState<Toast | null>(null);
+  const show = (msg: string, type: Toast["type"] = "success") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+  return { toast, show };
+}
+
+function validateCreate(form: CreateForm): CreateErrors {
+  const errors: CreateErrors = {};
+  if (!form.title.trim()) errors.title = "Title is required.";
+  if (!form.category.trim()) errors.category = "Category is required.";
+  const price = parseFloat(form.price);
+  if (isNaN(price) || price <= 0)
+    errors.price = "Price must be greater than 0.";
+  const rating = parseFloat(form.rating);
+  if (isNaN(rating) || rating < 0 || rating > 5)
+    errors.rating = "Rating must be between 0 and 5.";
+  return errors;
+}
+
+const EMPTY_FORM: CreateForm = {
+  title: "",
+  category: "",
+  price: "",
+  rating: "",
+  img_key: "",
+};
+
+export default function Admin() {
+  const { fetchWithAuth } = useAuth();
+  const { toast, show } = useToast();
+
+  const [tab, setTab] = useState<"create" | "edit">("create");
+
+  const [createForm, setCreateForm] = useState<CreateForm>(EMPTY_FORM);
+  const [createErrors, setCreateErrors] = useState<CreateErrors>({});
+  const [creating, setCreating] = useState(false);
+  const createFileRef = useRef<HTMLInputElement>(null);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Product[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [selected, setSelected] = useState<Product | null>(null);
+  const [original, setOriginal] = useState<Product | null>(null);
+  const [saving, setSaving] = useState(false);
+  const editFileRef = useRef<HTMLInputElement>(null);
+  const [uploadingImg, setUploadingImg] = useState(false);
+
+  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState<Product[]>([]);
+
+  const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+
+  useEffect(() => {
+    fetchWithAuth(BASE_URL + "/admin/products")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setProducts(d);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [fetchWithAuth]);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const errors = validateCreate(createForm);
+    if (Object.keys(errors).length) {
+      setCreateErrors(errors);
+      return;
+    }
+    setCreateErrors({});
+    setCreating(true);
+    try {
+      const payload = {
+        title: createForm.title.trim(),
+        category: createForm.category.trim(),
+        price: parseFloat(createForm.price),
+        rating: parseFloat(createForm.rating),
+        img_key: createForm.img_key.trim() || null,
+      };
+
+      const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+
+      const res = await fetchWithAuth(BASE_URL + "/admin/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        setProducts((p) => [created, ...p]);
+        setCreateForm(EMPTY_FORM);
+        show("Product created successfully.");
+        if (createFileRef.current) createFileRef.current.value = "";
+      } else {
+        const err = await res.json().catch(() => ({}));
+        show(err?.detail || "Failed to create product.", "error");
+      }
+    } catch {
+      show("Network error.", "error");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleSearch = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!searchQuery.trim()) return;
+    setSearching(true);
+    setSelected(null);
+    setOriginal(null);
+
+    const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+    try {
+      const res = await fetchWithAuth(
+        BASE_URL +
+          `/products/search?q=${encodeURIComponent(searchQuery)}&limit=20`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setSearchResults(data.products ?? []);
+      } else {
+        show("Search failed.", "error");
+      }
+    } catch {
+      show("Network error.", "error");
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handleSelect = (p: Product) => {
+    setSelected({ ...p });
+    setOriginal({ ...p });
+  };
+
+  const isChanged = (field: keyof Product) =>
+    selected && original && selected[field] !== original[field];
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected) return;
+    if (isNaN(Number(selected.price)) || Number(selected.price) <= 0) {
+      show("Price must be greater than 0.", "error");
+      return;
+    }
+    if (
+      isNaN(Number(selected.rating)) ||
+      Number(selected.rating) < 0 ||
+      Number(selected.rating) > 5
+    ) {
+      show("Rating must be between 0 and 5.", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload: Partial<Product> = {};
+      (
+        ["title", "category", "price", "rating", "img_key"] as (keyof Product)[]
+      ).forEach((k) => {
+        if (isChanged(k)) (payload as Record<string, unknown>)[k] = selected[k];
+      });
+      if (!Object.keys(payload).length) {
+        show("No changes to save.");
+        setSaving(false);
+        return;
+      }
+      const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+      const res = await fetchWithAuth(
+        BASE_URL + `/admin/products/${selected.id}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
+      if (res.ok) {
+        const updated = await res.json();
+        setProducts((arr) =>
+          arr.map((x) => (x.id === updated.id ? updated : x))
+        );
+        setSearchResults((arr) =>
+          arr.map((x) => (x.id === updated.id ? updated : x))
+        );
+        setSelected({ ...updated });
+        setOriginal({ ...updated });
+        show("Product updated.");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        show(err?.detail || "Update failed.", "error");
+      }
+    } catch {
+      show("Network error.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleImageUpload = async (
+    productId: string,
+    file: File,
+    onDone: (updated: Product) => void
+  ) => {
+    setUploadingImg(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+
+      const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+      const res = await fetchWithAuth(
+        BASE_URL + `/admin/products/${productId}/image`,
+        {
+          method: "POST",
+          body: form,
+        }
+      );
+      if (res.ok) {
+        const updated = await res.json();
+        setProducts((arr) =>
+          arr.map((x) => (x.id === updated.id ? updated : x))
+        );
+        setSearchResults((arr) =>
+          arr.map((x) => (x.id === updated.id ? updated : x))
+        );
+        onDone(updated);
+        show("Image uploaded.");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        show(err?.detail || "Image upload failed.", "error");
+      }
+    } catch {
+      show("Network error.", "error");
+    } finally {
+      setUploadingImg(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Delete this product?")) return;
+
+    const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+    const res = await fetchWithAuth(BASE_URL + `/admin/products/${id}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setProducts((arr) => arr.filter((x) => x.id !== id));
+      setSearchResults((arr) => arr.filter((x) => x.id !== id));
+      if (selected?.id === id) {
+        setSelected(null);
+        setOriginal(null);
+      }
+      show("Product deleted.");
+    } else {
+      show("Delete failed.", "error");
+    }
+  };
+
+  if (loading) return <div className="p-5 text-gray-500">Loading...</div>;
+
+  return (
+    <div className="p-6 max-w-4xl">
+      {toast && (
+        <div
+          className={`fixed top-4 right-4 z-50 px-4 py-2 rounded shadow text-white text-sm ${toast.type === "success" ? "bg-green-600" : "bg-red-600"}`}
+        >
+          {toast.msg}
+        </div>
+      )}
+
+      <h1 className="text-2xl font-bold mb-4">Admin — Products</h1>
+
+      <div className="flex gap-2 mb-6 border-b pb-2">
+        <button
+          onClick={() => setTab("create")}
+          className={`px-4 py-1.5 rounded-t font-medium ${tab === "create" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+        >
+          Create
+        </button>
+        <button
+          onClick={() => setTab("edit")}
+          className={`px-4 py-1.5 rounded-t font-medium ${tab === "edit" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+        >
+          Search & Edit
+        </button>
+      </div>
+
+      {tab === "create" && (
+        <form
+          onSubmit={handleCreate}
+          className="bg-gray-50 border rounded p-4 space-y-3"
+        >
+          <h2 className="font-semibold text-lg">New Product</h2>
+
+          <Field label="Title" error={createErrors.title}>
+            <input
+              value={createForm.title}
+              onChange={(e) =>
+                setCreateForm((s) => ({ ...s, title: e.target.value }))
+              }
+              className={input(!!createErrors.title)}
+              placeholder="e.g. Clean Code"
+            />
+          </Field>
+
+          <Field label="Category" error={createErrors.category}>
+            <input
+              value={createForm.category}
+              onChange={(e) =>
+                setCreateForm((s) => ({ ...s, category: e.target.value }))
+              }
+              className={input(!!createErrors.category)}
+              placeholder="e.g. technology"
+            />
+          </Field>
+
+          <div className="flex gap-3">
+            <Field
+              label="Price ($)"
+              error={createErrors.price}
+              className="flex-1"
+            >
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={createForm.price}
+                onChange={(e) =>
+                  setCreateForm((s) => ({ ...s, price: e.target.value }))
+                }
+                className={input(!!createErrors.price)}
+                placeholder="0.00"
+              />
+            </Field>
+            <Field
+              label="Rating (0–5)"
+              error={createErrors.rating}
+              className="flex-1"
+            >
+              <input
+                type="number"
+                min="0"
+                max="5"
+                step="0.1"
+                value={createForm.rating}
+                onChange={(e) =>
+                  setCreateForm((s) => ({ ...s, rating: e.target.value }))
+                }
+                className={input(!!createErrors.rating)}
+                placeholder="0.0"
+              />
+            </Field>
+          </div>
+
+          <Field label="Image URL (optional)">
+            <input
+              value={createForm.img_key}
+              onChange={(e) =>
+                setCreateForm((s) => ({ ...s, img_key: e.target.value }))
+              }
+              className={input(false)}
+              placeholder="https://..."
+            />
+          </Field>
+
+          <button
+            type="submit"
+            disabled={creating}
+            className="px-5 py-2 bg-green-600 text-white rounded disabled:opacity-50"
+          >
+            {creating ? "Creating…" : "Create Product"}
+          </button>
+        </form>
+      )}
+
+      {tab === "edit" && (
+        <div className="space-y-4">
+          <form onSubmit={handleSearch} className="flex gap-2">
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search products by title…"
+              className="border rounded px-3 py-2 flex-1 focus:outline-none focus:border-blue-500"
+            />
+            <button
+              type="submit"
+              disabled={searching}
+              className="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-50"
+            >
+              {searching ? "Searching…" : "Search"}
+            </button>
+            {searchResults.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchResults([]);
+                  setSelected(null);
+                  setOriginal(null);
+                  setSearchQuery("");
+                }}
+                className="px-3 py-2 bg-gray-200 rounded"
+              >
+                Clear
+              </button>
+            )}
+          </form>
+
+          {searchResults.length > 0 && (
+            <div className="grid grid-cols-3 gap-2">
+              {searchResults.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => handleSelect(p)}
+                  className={`border rounded p-2 text-left hover:bg-blue-50 ${selected?.id === p.id ? "border-blue-500 bg-blue-50" : ""}`}
+                >
+                  <div className="font-medium text-sm truncate">{p.title}</div>
+                  <div className="text-xs text-gray-500">
+                    {p.category} · ${p.price}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {selected && (
+            <form
+              onSubmit={handleUpdate}
+              className="border rounded p-4 bg-gray-50 space-y-3"
+            >
+              <h2 className="font-semibold text-lg">Editing</h2>
+
+              <Field
+                label={
+                  <span>Title{isChanged("title") && <ChangedBadge />}</span>
+                }
+              >
+                <input
+                  value={selected.title}
+                  onChange={(e) =>
+                    setSelected({ ...selected, title: e.target.value })
+                  }
+                  className={input(false)}
+                />
+              </Field>
+
+              <Field
+                label={
+                  <span>
+                    Category{isChanged("category") && <ChangedBadge />}
+                  </span>
+                }
+              >
+                <input
+                  value={selected.category}
+                  onChange={(e) =>
+                    setSelected({ ...selected, category: e.target.value })
+                  }
+                  className={input(false)}
+                />
+              </Field>
+
+              <div className="flex gap-3">
+                <Field
+                  label={
+                    <span>
+                      Price ($){isChanged("price") && <ChangedBadge />}
+                    </span>
+                  }
+                  className="flex-1"
+                >
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={selected.price}
+                    onChange={(e) =>
+                      setSelected({
+                        ...selected,
+                        price: parseFloat(e.target.value),
+                      })
+                    }
+                    className={input(false)}
+                  />
+                </Field>
+                <Field
+                  label={
+                    <span>
+                      Rating (0–5){isChanged("rating") && <ChangedBadge />}
+                    </span>
+                  }
+                  className="flex-1"
+                >
+                  <input
+                    type="number"
+                    min="0"
+                    max="5"
+                    step="0.1"
+                    value={selected.rating}
+                    onChange={(e) =>
+                      setSelected({
+                        ...selected,
+                        rating: parseFloat(e.target.value),
+                      })
+                    }
+                    className={input(false)}
+                  />
+                </Field>
+              </div>
+
+              <Field
+                label={
+                  <span>
+                    Image URL{isChanged("img_key") && <ChangedBadge />}
+                  </span>
+                }
+              >
+                <input
+                  value={selected.img_key ?? ""}
+                  onChange={(e) =>
+                    setSelected({ ...selected, img_key: e.target.value })
+                  }
+                  className={input(false)}
+                  placeholder="https://... or upload below"
+                />
+              </Field>
+
+              <div className="flex items-center gap-2">
+                <label className="text-sm font-medium text-gray-700">
+                  Upload image file
+                </label>
+                <input
+                  ref={editFileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    handleImageUpload(selected.id, file, (updated) => {
+                      setSelected({ ...updated });
+                      setOriginal({ ...updated });
+                      if (editFileRef.current) editFileRef.current.value = "";
+                    });
+                  }}
+                  className="text-sm"
+                  disabled={uploadingImg}
+                />
+                {uploadingImg && (
+                  <span className="text-xs text-gray-500">Uploading…</span>
+                )}
+              </div>
+
+              {selected.img_key && (
+                <img
+                  src={selected.img_key}
+                  alt="preview"
+                  className="w-24 h-24 object-cover rounded border"
+                />
+              )}
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2 bg-green-600 text-white rounded disabled:opacity-50"
+                >
+                  {saving ? "Saving…" : "Save Changes"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelected(null);
+                    setOriginal(null);
+                  }}
+                  className="px-4 py-2 bg-gray-200 rounded"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(selected.id)}
+                  className="ml-auto px-4 py-2 bg-red-500 text-white rounded"
+                >
+                  Delete Product
+                </button>
+              </div>
+            </form>
+          )}
+
+          {searchResults.length === 0 && !searching && searchQuery && (
+            <p className="text-sm text-gray-500">
+              No products found for "{searchQuery}".
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="mt-8">
+        <h2 className="font-semibold text-lg mb-3">
+          All Products ({products.length})
+        </h2>
+        <div className="grid grid-cols-3 gap-3">
+          {products.map((p) => (
+            <div key={p.id} className="border rounded p-3 text-sm">
+              {p.img_key && (
+                <img
+                  src={p.img_key}
+                  alt={p.title}
+                  className="w-full h-24 object-cover rounded mb-2"
+                />
+              )}
+              <div className="font-semibold truncate">{p.title}</div>
+              <div className="text-gray-500">{p.category}</div>
+              <div>
+                ${p.price} · ★ {p.rating}
+              </div>
+              <div className="mt-2 flex gap-1">
+                <button
+                  onClick={() => {
+                    handleSelect(p);
+                    setTab("edit");
+                  }}
+                  className="flex-1 px-2 py-1 bg-yellow-400 rounded text-xs"
+                >
+                  Edit
+                </button>
+                <button
+                  onClick={() => handleDelete(p.id)}
+                  className="flex-1 px-2 py-1 bg-red-400 text-white rounded text-xs"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function input(hasError: boolean) {
+  return `w-full border rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500 ${hasError ? "border-red-400" : "border-gray-300"}`;
+}
+
+function Field({
+  label,
+  error,
+  children,
+  className,
+}: {
+  label: React.ReactNode;
+  error?: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <label className="block text-sm font-medium text-gray-700 mb-1">
+        {label}
+      </label>
+      {children}
+      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+    </div>
+  );
+}
+
+function ChangedBadge() {
+  return (
+    <span className="ml-1 text-xs font-normal bg-yellow-200 text-yellow-800 px-1 rounded">
+      changed
+    </span>
+  );
+}

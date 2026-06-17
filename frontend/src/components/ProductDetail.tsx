@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
+import { useCart } from "../contexts/CartContext";
 
 interface Product {
+  id: string;
   thumbnail?: string;
   title: string;
   description: string;
@@ -20,7 +22,6 @@ const ProductDetail = () => {
     axios
       .get(`/products/${id}`)
       .then((response) => {
-        console.log(response.data.product);
         setProduct(response.data.product as Product);
         setLoading(false);
       })
@@ -51,8 +52,30 @@ const ProductDetail = () => {
         <p>Price: ${product.price}</p>
         <p className="ml-10">Rating: {product.rating}</p>
       </div>
+      <div className="mt-4">
+        <AddToCartButton product={product} />
+      </div>
     </div>
   );
 };
 
 export default ProductDetail;
+
+const AddToCartButton = ({ product }: { product: Product }) => {
+  const { addItem } = useCart();
+  return (
+    <button
+      onClick={() =>
+        addItem({
+          id: product.id,
+          title: product.title,
+          price: product.price,
+          qty: 1,
+        })
+      }
+      className="mt-2 px-4 py-2 bg-blue-500 text-white rounded"
+    >
+      Add to cart
+    </button>
+  );
+};

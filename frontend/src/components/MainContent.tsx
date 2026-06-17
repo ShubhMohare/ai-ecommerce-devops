@@ -19,12 +19,15 @@ const MainContent = () => {
     useFilter();
 
   const [products, setProducts] = useState<Product[]>([]);
+  const [total, setTotal] = useState(0);
   const [filter, setFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const itemsPerPage = 12;
 
   useEffect(() => {
+    const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+
     let url = `/products?limit=${itemsPerPage}&skip=${(currentPage - 1) * itemsPerPage}`;
 
     if (keyword) {
@@ -32,9 +35,10 @@ const MainContent = () => {
     }
 
     axios
-      .get(url)
+      .get(BASE_URL + url)
       .then((response) => {
         setProducts(response.data.products);
+        if (response.data.total !== undefined) setTotal(response.data.total);
       })
       .catch((error) => {
         console.error("Error fetching data", error);
@@ -43,7 +47,6 @@ const MainContent = () => {
 
   const getFilteredProducts = () => {
     let filteredProducts = products;
-    console.log(filteredProducts);
 
     if (selectedCategory) {
       filteredProducts = filteredProducts.filter(
@@ -75,7 +78,7 @@ const MainContent = () => {
       case "cheap":
         return filteredProducts.sort((a, b) => a.price - b.price);
       case "popular":
-        return filteredProducts.sort((a, b) => b.rating - a.price);
+        return filteredProducts.sort((a, b) => b.rating - a.rating);
       default:
         return filteredProducts;
     }
@@ -83,8 +86,7 @@ const MainContent = () => {
 
   const filteredProducts = getFilteredProducts();
 
-  const totalProducts = 100;
-  const totalPages = Math.ceil(totalProducts / itemsPerPage);
+  const totalPages = Math.ceil((total || products.length) / itemsPerPage);
 
   const handlePageChange = (page: number) => {
     if (page > 0 && page <= totalPages) {
@@ -193,7 +195,6 @@ const MainContent = () => {
             ))}
           </div>
 
-          {/*Next*/}
           <button
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={currentPage === totalPages}

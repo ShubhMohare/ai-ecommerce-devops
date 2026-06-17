@@ -25,14 +25,16 @@ function Login() {
   const inputType = showPassword ? "text" : "password";
 
   const { setAccessToken } = useAuth();
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const handleForm = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
+      const BASE_URL = import.meta.env.VITE_BACKEND_URL;
       const resp = await axios.post(
-        "/auth/token",
+        BASE_URL + "/auth/token",
         new URLSearchParams({
           username: values.username,
           password: values.password,
@@ -47,9 +49,20 @@ function Login() {
       if (token) {
         setAccessToken(token);
         navigate("/");
+        return;
       }
+      setServerError("Login failed: unexpected response");
     } catch (err) {
       console.error(err);
+      if (axios.isAxiosError(err)) {
+        const message =
+          err.response?.data?.detail ||
+          err.response?.data?.message ||
+          err.message;
+        setServerError(String(message));
+      } else {
+        setServerError("An unexpected error occurred. Please try again.");
+      }
     } finally {
       setTimeout(() => setIsSubmitting(false), 600);
     }
@@ -62,6 +75,9 @@ function Login() {
       isSubmitting={isSubmitting}
       submitLabel="Login"
     >
+      {serverError && (
+        <div className="w-full max-w-sm text-red-600 mb-2">{serverError}</div>
+      )}
       {registered && (
         <div className="w-full max-w-sm text-green-600 mb-2">
           Your account was created successfully. Please log in.

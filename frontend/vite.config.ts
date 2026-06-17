@@ -7,12 +7,5 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 3000,
-    proxy: {
-      "^/(products|payment|users|auth).*": {
-        target: process.env.VITE_BACKEND_URL || "http://localhost:8000",
-        changeOrigin: true,
-        secure: false,
-      },
-    },
   },
 });

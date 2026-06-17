@@ -3,6 +3,7 @@ import { useFilter } from "./useFilter";
 import { Link, useNavigate } from "react-router-dom";
 import useAuth from "../contexts/useAuth";
 import axios from "axios";
+import { useCart } from "../contexts/CartContext";
 
 interface Product {
   category: string;
@@ -27,22 +28,27 @@ const Sidebar = () => {
 
   const { accessToken, setAccessToken } = useAuth();
   const navigate = useNavigate();
+  const { toggleOpen, items } = useCart();
 
   // Decode username from JWT payload (no verification needed client-side)
-  const username = (() => {
-    if (!accessToken) return null;
+  const { role, username } = (() => {
+    if (!accessToken) return { username: null, role: null };
     try {
       const payload = accessToken.split(".")[1];
       const padded = payload + "=".repeat((4 - (payload.length % 4)) % 4);
-      return JSON.parse(atob(padded)).sub as string;
+      const parsed = JSON.parse(atob(padded));
+      return { username: parsed.sub as string, role: parsed.role as string };
     } catch {
-      return null;
+      return { username: null, role: null };
     }
   })();
 
   const handleLogout = async () => {
     try {
-      await axios.post("/auth/logout", null, { withCredentials: true });
+      const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+      await axios.post(BASE_URL + "/auth/logout", null, {
+        withCredentials: true,
+      });
     } finally {
       setAccessToken(null);
       navigate("/login");
@@ -113,6 +119,20 @@ const Sidebar = () => {
             <span className="p-1 border bg-blue-100 rounded-md font-medium">
               {username}
             </span>
+            <button
+              onClick={toggleOpen}
+              className="ml-2 p-1 border bg-yellow-100 rounded-md"
+            >
+              Cart ({items.length})
+            </button>
+            {role === "admin" && (
+              <Link
+                to="/admin"
+                className="ml-2 p-1 border bg-green-200 rounded-md"
+              >
+                Admin
+              </Link>
+            )}
             <button
               onClick={handleLogout}
               className="ml-2 p-1 border bg-red-200 rounded-md hover:bg-red-300"

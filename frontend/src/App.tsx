@@ -7,7 +7,10 @@ import PopularBlogs from "./components/PopularBlogs";
 import Home from "./pages/Home/Home";
 import Register from "./pages/Register/Register";
 import Login from "./pages/Login/Login";
+import Admin from "./pages/Admin/Admin";
 import { AuthProvider } from "./contexts/AuthContext";
+import { CartProvider } from "./contexts/CartContext";
+import CartDrawer from "./components/CartDrawer";
 import useAuth from "./contexts/useAuth";
 
 function MainLayout({ children }: { children: React.ReactNode }) {
@@ -40,15 +43,19 @@ function App() {
   return (
     <Router>
       <AuthProvider>
-        <MainLayout>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/product/:id" element={<ProductDetail />} />
-            <Route path="/t" element={<Payment />} />
-          </Routes>
-        </MainLayout>
+        <CartProvider>
+          <MainLayout>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/product/:id" element={<ProductDetail />} />
+              <Route path="/t" element={<Payment />} />
+            </Routes>
+            <CartDrawer />
+          </MainLayout>
+        </CartProvider>
       </AuthProvider>
     </Router>
   );

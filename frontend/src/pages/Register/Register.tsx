@@ -114,7 +114,10 @@ function Register() {
     console.log("submit", values);
     try {
       setIsSubmitting(true);
-      await axios.post("/users", {
+
+      const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+      console.log(BASE_URL);
+      await axios.post(BASE_URL + "/users", {
         username: values.username,
         password: values.password,
         confirm_password: values.confirm_password,

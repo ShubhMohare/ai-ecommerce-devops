@@ -13,8 +13,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isRestoring, setIsRestoring] = useState(true);
 
+  const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+
   useEffect(() => {
-    fetch("/auth/refresh", { method: "POST", credentials: "include" })
+    fetch(BASE_URL + "/auth/refresh", {
+      method: "POST",
+      credentials: "include",
+    })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.access_token) setAccessToken(d.access_token);

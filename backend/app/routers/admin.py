@@ -1,10 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+import shutil
+from pathlib import Path
+from uuid import uuid4
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
 from ..routers.auth import require_admin
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models.products import Products
 from ..schemas.products import CreateProductRequest, UpdateProductRequest, ProductResponse
 from typing import List
+
+UPLOADS_DIR = Path(__file__).parent.parent.parent / "uploads"
+UPLOADS_DIR.mkdir(exist_ok=True)
+
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 
 router = APIRouter(
     prefix="/admin",
@@ -54,3 +63,27 @@ async def delete_product(product_id: str, db: Session = Depends(get_db)):
     db.delete(product)
     db.commit()
     return {"msg": "deleted"}
+
+
+@router.post("/products/{product_id}/image", response_model=ProductResponse, dependencies=[Depends(require_admin)])
+async def upload_product_image(product_id: str, file: UploadFile = File(...), db: Session = Depends(get_db)):
+    product = db.query(Products).filter(Products.id == product_id).first()
+    if not product:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+
+    if file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unsupported image type")
+
+    contents = await file.read()
+    if len(contents) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Image exceeds 5 MB limit")
+
+    ext = Path(file.filename or "img").suffix or ".jpg"
+    filename = f"{uuid4().hex}{ext}"
+    dest = UPLOADS_DIR / filename
+    dest.write_bytes(contents)
+
+    product.img_key = f"/uploads/{filename}"
+    db.commit()
+    db.refresh(product)
+    return product

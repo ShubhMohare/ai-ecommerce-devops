@@ -9,7 +9,8 @@ const Payment = () => {
       const SUCCESS_URL = import.meta.env.VITE_SUCCESS_URL;
       const CANCEL_URL = import.meta.env.VITE_CANCEL_URL;
 
-      const resp = await axios.post("/payment/checkout", {
+      const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+      const resp = await axios.post(BASE_URL + "/payment/checkout", {
         items: [
           {
             amount: 5,

@@ -1,5 +1,8 @@
-from pydantic import BaseModel
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
+from uuid import UUID
 
 
 class CreateProductRequest(BaseModel):
@@ -19,14 +22,13 @@ class UpdateProductRequest(BaseModel):
 
 
 class ProductResponse(BaseModel):
-    id: str
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
     title: str
     category: str
     price: float
     rating: float
-    img_key: Optional[str]
-    created_at: Optional[str]
-    updated_at: Optional[str]
-
-    class Config:
-        orm_mode = True
+    img_key: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None

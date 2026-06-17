@@ -92,10 +92,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_bearer)], db: db
     except JWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
 
-from typing import Annotated as _Annotated
-
-
-def require_admin(user: _Annotated[Users, Depends(get_current_user)]):
+def require_admin(user: Annotated[Users, Depends(get_current_user)]):
     if not getattr(user, "role", None) == "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admins only")
     return user
