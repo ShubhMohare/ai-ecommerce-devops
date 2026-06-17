@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from ..database import Base
-from sqlalchemy import Column, DateTime, String, Boolean, ForeignKey
+from sqlalchemy import Column, DateTime, String, Boolean, ForeignKey, func
 from sqlalchemy.dialects.postgresql import UUID
 
 
@@ -13,4 +13,4 @@ class RefreshToken(Base):
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     revoked = Column(Boolean, default=False, nullable=False)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

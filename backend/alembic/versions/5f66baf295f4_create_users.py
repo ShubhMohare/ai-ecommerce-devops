@@ -20,7 +20,6 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
     op.create_table(
         "users",
         sa.Column("id", sa.UUID(as_uuid=True), primary_key=True, default=uuid.uuid4),
@@ -34,5 +33,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_table("users")

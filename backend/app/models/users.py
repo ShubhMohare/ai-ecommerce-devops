@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from ..database import Base
-from sqlalchemy import Column, DateTime, String, Boolean
+from sqlalchemy import Column, DateTime, String, Boolean, func
 from sqlalchemy.dialects.postgresql import UUID
 
 
@@ -13,4 +13,4 @@ class Users(Base):
     hashed_password = Column(String, nullable=False)
     is_active = Column(Boolean, default=True)
     role = Column(String, default="customer")
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), server_default=func.now() , nullable=False)
