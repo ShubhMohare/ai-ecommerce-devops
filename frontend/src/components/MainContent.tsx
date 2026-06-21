@@ -28,14 +28,18 @@ const MainContent = () => {
   useEffect(() => {
     const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
-    let url = `/products?limit=${itemsPerPage}&skip=${(currentPage - 1) * itemsPerPage}`;
+    let url =
+      BASE_URL +
+      `/products?limit=${itemsPerPage}&skip=${(currentPage - 1) * itemsPerPage}`;
 
     if (keyword) {
-      url = `/products/search?q=${keyword}`;
+      url = BASE_URL + `/products/search?q=${keyword}`;
     }
 
+    console.log("URL: " + url);
+
     axios
-      .get(BASE_URL + url)
+      .get(url)
       .then((response) => {
         setProducts(response.data.products);
         if (response.data.total !== undefined) setTotal(response.data.total);

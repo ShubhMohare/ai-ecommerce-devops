@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
-from typing import Optional
+from typing import List, Optional
 from uuid import UUID
 
 
@@ -32,3 +32,9 @@ class ProductResponse(BaseModel):
     img_key: Optional[str] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+
+class ProductsPage(BaseModel):
+    products: List[ProductResponse]
+    total: int
+    limit: int
+    skip: int
