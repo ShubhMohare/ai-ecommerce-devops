@@ -1,8 +1,35 @@
-import React from "react";
+import axios from "axios";
 import { useCart } from "../contexts/CartContext";
 
 export default function CartDrawer() {
   const { items, removeItem, total, open, toggleOpen, clear } = useCart();
+
+  const handleSubmit = async () => {
+    const body = items.map((i) => ({
+      name: i.title,
+      quantity: i.qty,
+      amount: Number(i.price),
+    }));
+
+    try {
+      const SUCCESS_URL = import.meta.env.VITE_SUCCESS_URL;
+      const CANCEL_URL = import.meta.env.VITE_CANCEL_URL;
+
+      const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+      const resp = await axios.post(BASE_URL + "/payment/checkout", {
+        items: body,
+        success_url: SUCCESS_URL,
+        cancel_url: CANCEL_URL,
+      });
+
+      const json = resp.data;
+
+      console.log("success", json);
+      window.location.replace(json.url);
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   return (
     <div
@@ -46,7 +73,11 @@ export default function CartDrawer() {
           <button onClick={clear} className="flex-1 py-2 bg-gray-200 rounded">
             Clear
           </button>
-          <button className="flex-1 py-2 bg-blue-500 text-white rounded">
+          <button
+            type="button"
+            onClick={handleSubmit}
+            className="flex-1 py-2 bg-blue-500 text-white rounded"
+          >
             Checkout
           </button>
         </div>

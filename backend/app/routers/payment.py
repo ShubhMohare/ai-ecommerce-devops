@@ -15,6 +15,7 @@ load_dotenv()
 stripe.api_key = os.environ.get("STRIPE_API_KEY")
 
 class CartItem(BaseModel):
+    name: str
     amount: float
     quantity: int
     
@@ -37,7 +38,7 @@ def create_checkout(payload: CreateCheckoutRequest):
             "price_data": {
                 "currency": "usd",
                 "unit_amount": cents,
-                "product_data": {"name": "Custom purchase"}
+                "product_data": {"name": it.name}
             },
             "quantity": it.quantity
         })

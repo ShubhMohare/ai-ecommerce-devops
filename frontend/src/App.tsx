@@ -1,7 +1,6 @@
 import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
 import ProductDetail from "./components/ProductDetail";
-import Payment from "./components/Payment";
 import TopSellers from "./components/TopSellers";
 import PopularBlogs from "./components/PopularBlogs";
 import Home from "./pages/Home/Home";
@@ -51,7 +50,6 @@ function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/product/:id" element={<ProductDetail />} />
-              <Route path="/t" element={<Payment />} />
             </Routes>
             <CartDrawer />
           </MainLayout>
