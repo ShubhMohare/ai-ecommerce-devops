@@ -1,9 +1,10 @@
 from dotenv import load_dotenv
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 import os
 from httpx import request
 from pydantic import BaseModel
 import stripe
+from ..extensions import limiter
 
 router = APIRouter(
     prefix="/payment",
@@ -25,7 +26,8 @@ class CreateCheckoutRequest(BaseModel):
     cancel_url: str
 
 @router.post("/checkout", status_code=status.HTTP_200_OK)
-def create_checkout(payload: CreateCheckoutRequest):
+@limiter.limit("5/minute")
+async def create_checkout(request: Request, payload: CreateCheckoutRequest):
     
     itemsToBuy = []
     for it in payload.items:

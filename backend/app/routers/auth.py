@@ -14,6 +14,7 @@ from passlib.context import CryptContext
 from starlette import status
 from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from jose import jwt, JWTError
+from ..extensions import limiter
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -99,6 +100,7 @@ def require_admin(user: Annotated[Users, Depends(get_current_user)]):
 
 
 @router.post("/register", response_model=Token)
+@limiter.limit("10/minute")
 async def register(request: Request, create_user_request: CreateUserRequest, db: db_dependency, response: Response):
     existing = db.query(Users).filter(Users.username == create_user_request.username).first()
     if existing is not None:
@@ -119,7 +121,8 @@ async def register(request: Request, create_user_request: CreateUserRequest, db:
 
 
 @router.post("/token", response_model=Token)
-async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: db_dependency, response: Response):
+@limiter.limit("10/minute")
+async def login_for_access_token(request: Request, form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: db_dependency, response: Response):
     user = authenticate_user(form_data.username, form_data.password, db)
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
@@ -130,6 +133,7 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
 
 
 @router.post("/refresh", response_model=Token)
+@limiter.limit("10/minute")
 async def refresh_token(request: Request, db: db_dependency, response: Response):
     raw_token = request.cookies.get("refresh_token")
     if not raw_token:
@@ -158,6 +162,7 @@ async def refresh_token(request: Request, db: db_dependency, response: Response)
 
 
 @router.post("/logout")
+@limiter.limit("10/minute")
 async def logout(request: Request, db: db_dependency, response: Response):
     raw_token = request.cookies.get("refresh_token")
     if raw_token:
@@ -172,5 +177,6 @@ async def logout(request: Request, db: db_dependency, response: Response):
 
 
 @router.get("/me", response_model=UserResponse)
-async def read_current_user(current_user: Annotated[Users, Depends(get_current_user)]):
+@limiter.limit("10/minute")
+async def read_current_user(request: Request, current_user: Annotated[Users, Depends(get_current_user)]):
     return current_user

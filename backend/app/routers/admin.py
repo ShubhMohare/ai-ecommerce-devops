@@ -1,13 +1,14 @@
 import shutil
 from pathlib import Path
 from uuid import uuid4
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, status
 from ..routers.auth import require_admin
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models.products import Products
 from ..schemas.products import CreateProductRequest, UpdateProductRequest, ProductResponse
 from typing import List
+from ..extensions import limiter
 
 UPLOADS_DIR = Path(__file__).parent.parent.parent / "uploads"
 UPLOADS_DIR.mkdir(exist_ok=True)
@@ -22,7 +23,8 @@ router = APIRouter(
 
 
 @router.post("/products", response_model=ProductResponse, dependencies=[Depends(require_admin)])
-async def create_product(data: CreateProductRequest, db: Session = Depends(get_db)):
+@limiter.limit("30/minute")
+async def create_product(request: Request,data: CreateProductRequest, db: Session = Depends(get_db)):
     product = Products(
         title=data.title,
         category=data.category,
@@ -37,13 +39,15 @@ async def create_product(data: CreateProductRequest, db: Session = Depends(get_d
 
 
 @router.get("/products", response_model=List[ProductResponse], dependencies=[Depends(require_admin)])
-async def list_products(limit: int = 100, skip: int = 0, db: Session = Depends(get_db)):
+@limiter.limit("30/minute")
+async def list_products(request: Request, limit: int = 100, skip: int = 0, db: Session = Depends(get_db)):
     prods = db.query(Products).offset(skip).limit(limit).all()
     return prods
 
 
 @router.put("/products/{product_id}", response_model=ProductResponse, dependencies=[Depends(require_admin)])
-async def update_product(product_id: str, data: UpdateProductRequest, db: Session = Depends(get_db)):
+@limiter.limit("30/minute")
+async def update_product(request: Request, product_id: str, data: UpdateProductRequest, db: Session = Depends(get_db)):
     product = db.query(Products).filter(Products.id == product_id).first()
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
@@ -56,7 +60,8 @@ async def update_product(product_id: str, data: UpdateProductRequest, db: Sessio
 
 
 @router.delete("/products/{product_id}", dependencies=[Depends(require_admin)])
-async def delete_product(product_id: str, db: Session = Depends(get_db)):
+@limiter.limit("30/minute")
+async def delete_product(request: Request, product_id: str, db: Session = Depends(get_db)):
     product = db.query(Products).filter(Products.id == product_id).first()
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
@@ -66,7 +71,8 @@ async def delete_product(product_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/products/{product_id}/image", response_model=ProductResponse, dependencies=[Depends(require_admin)])
-async def upload_product_image(product_id: str, file: UploadFile = File(...), db: Session = Depends(get_db)):
+@limiter.limit("30/minute")
+async def upload_product_image(request: Request, product_id: str, file: UploadFile = File(...), db: Session = Depends(get_db)):
     product = db.query(Products).filter(Products.id == product_id).first()
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")

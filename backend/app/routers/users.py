@@ -2,13 +2,14 @@ from datetime import timedelta
 from typing import Annotated
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from ..models.users import Users
 from ..schemas.users import CreateUserRequest, UserResponse
 from ..database.db import get_db
 from passlib.context import CryptContext
+from ..extensions import limiter
 
 router = APIRouter(
     prefix="/users",
@@ -21,13 +22,17 @@ bcrypt_context = CryptContext(schemes=["bcrypt"],
 db_dependency = Annotated[Session, Depends(get_db)]
 
 @router.get("", response_model=list[UserResponse], status_code=status.HTTP_200_OK)
-async def read_users(db: db_dependency):
+@limiter.limit("30/minute")
+async def read_users(request: Request, 
+                     db: db_dependency):
     users = db.query(Users).all()
     
     return [UserResponse.model_validate(u) for u in users]
 
 @router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-async def create_user(db: db_dependency,
+@limiter.limit("30/minute")
+async def create_user(request: Request,
+                      db: db_dependency,
                       create_user_request: CreateUserRequest):
 
     username = create_user_request.username.strip()
