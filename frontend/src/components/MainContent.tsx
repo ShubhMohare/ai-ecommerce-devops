@@ -10,7 +10,7 @@ interface Product {
   category: string;
   price: number;
   rating: number;
-  thumbnail: string;
+  image_url: string;
   description?: string;
 }
 
@@ -170,7 +170,7 @@ const MainContent = () => {
               key={product.id ?? index}
               id={product.id}
               title={product.title}
-              image={product.thumbnail}
+              image={product.image_url}
               price={product.price}
               description={product.description}
             />
