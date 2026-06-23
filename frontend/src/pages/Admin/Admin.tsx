@@ -7,7 +7,7 @@ type Product = {
   category: string;
   price: number;
   rating: number;
-  img_key?: string;
+  image_url?: string;
 };
 
 type CreateForm = {
@@ -87,7 +87,7 @@ export default function Admin() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [fetchWithAuth]);
+  }, [BASE_URL, fetchWithAuth]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,6 +140,7 @@ export default function Admin() {
       setCreating(false);
     }
   };
+
   const handleSearch = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!searchQuery.trim()) return;
@@ -177,6 +178,7 @@ export default function Admin() {
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selected) return;
+
     if (isNaN(Number(selected.price)) || Number(selected.price) <= 0) {
       show("Price must be greater than 0.", "error");
       return;
@@ -189,50 +191,53 @@ export default function Admin() {
       show("Rating must be between 0 and 5.", "error");
       return;
     }
+
     setSaving(true);
     try {
-      const payload: Partial<Product> = {};
-      (
-        ["title", "category", "price", "rating", "img_key"] as (keyof Product)[]
-      ).forEach((k) => {
-        if (isChanged(k)) (payload as Record<string, unknown>)[k] = selected[k];
-      });
-      if (!Object.keys(payload).length) {
-        show("No changes to save.");
-        setSaving(false);
-        return;
-      }
+      const form = new FormData();
+
+      (["title", "category", "price", "rating"] as (keyof Product)[]).forEach(
+        (k) => {
+          if (isChanged(k)) form.append(k, String(selected[k] ?? ""));
+        }
+      );
+
+      if (file) form.append("image", file);
+
       const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+
       const res = await fetchWithAuth(
         BASE_URL + `/admin/products/${selected.id}`,
         {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: form,
         }
       );
-      if (res.ok) {
-        const updated = await res.json();
-        setProducts((arr) =>
-          arr.map((x) => (x.id === updated.id ? updated : x))
-        );
-        setSearchResults((arr) =>
-          arr.map((x) => (x.id === updated.id ? updated : x))
-        );
-        setSelected({ ...updated });
-        setOriginal({ ...updated });
-        show("Product updated.");
-      } else {
+
+      if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         show(err?.detail || "Update failed.", "error");
+        return;
       }
+
+      const updated: Product = await res.json();
+      setProducts((arr) => arr.map((x) => (x.id === updated.id ? updated : x)));
+      setSearchResults((arr) =>
+        arr.map((x) => (x.id === updated.id ? updated : x))
+      );
+      setSelected({ ...updated });
+      setOriginal({ ...updated });
+      show("Product updated.");
+
+      if (editFileRef.current) editFileRef.current.value = "";
+      setFile(null);
+      setPreview(null);
     } catch {
       show("Network error.", "error");
     } finally {
       setSaving(false);
     }
   };
-
   const handleImageUpload = async (
     productId: string,
     file: File,
@@ -546,55 +551,51 @@ export default function Admin() {
                 </Field>
               </div>
 
-              <Field
-                label={
-                  <span>
-                    Image URL{isChanged("img_key") && <ChangedBadge />}
-                  </span>
-                }
-              >
-                <input
-                  value={selected.img_key ?? ""}
-                  onChange={(e) =>
-                    setSelected({ ...selected, img_key: e.target.value })
-                  }
-                  className={input(false)}
-                  placeholder="https://... or upload below"
-                />
-              </Field>
-
               <div className="flex items-center gap-2">
-                <label className="text-sm font-medium text-gray-700">
-                  Upload image file
-                </label>
-                <input
-                  ref={editFileRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    handleImageUpload(selected.id, file, (updated) => {
-                      setSelected({ ...updated });
-                      setOriginal({ ...updated });
-                      if (editFileRef.current) editFileRef.current.value = "";
-                    });
-                  }}
-                  className="text-sm"
-                  disabled={uploadingImg}
-                />
+                <Field label="Image Preview">
+                  <input
+                    ref={editFileRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f || !selected) return;
+
+                      setFile(f);
+                      setPreview(URL.createObjectURL(f));
+
+                      handleImageUpload(selected.id, f, (updated) => {
+                        setSelected({ ...updated });
+                        setOriginal({ ...updated });
+
+                        if (editFileRef.current) editFileRef.current.value = "";
+                      });
+                    }}
+                    className="text-sm"
+                    disabled={uploadingImg}
+                  />
+
+                  {selected.image_url && !preview && (
+                    <img
+                      src={selected.image_url}
+                      alt="preview"
+                      className="w-24 h-24 object-cover rounded border"
+                    />
+                  )}
+
+                  {preview && (
+                    <img
+                      src={preview}
+                      alt="new preview"
+                      className="w-24 h-24 object-cover rounded border"
+                    />
+                  )}
+                </Field>
+
                 {uploadingImg && (
                   <span className="text-xs text-gray-500">Uploading…</span>
                 )}
               </div>
-
-              {selected.img_key && (
-                <img
-                  src={selected.img_key}
-                  alt="preview"
-                  className="w-24 h-24 object-cover rounded border"
-                />
-              )}
 
               <div className="flex gap-2 pt-1">
                 <button
@@ -640,9 +641,9 @@ export default function Admin() {
         <div className="grid grid-cols-3 gap-3">
           {products.map((p) => (
             <div key={p.id} className="border rounded p-3 text-sm">
-              {p.img_key && (
+              {p.image_url && (
                 <img
-                  src={p.img_key}
+                  src={p.image_url}
                   alt={p.title}
                   className="w-full h-24 object-cover rounded mb-2"
                 />

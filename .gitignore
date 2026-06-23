@@ -378,3 +378,6 @@ vite.config.ts.timestamp-*
 # Service worker
 public/sw.js
 public/workbox-*.js
+
+# Backend
+backend/uploads
