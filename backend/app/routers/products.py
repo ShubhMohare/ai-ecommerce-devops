@@ -1,5 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
+
+from backend.app.main import get_image_service
+from backend.app.services.image_service import ImageService
 from ..database import get_db
 from ..models.products import Products
 from ..schemas.products import ProductResponse, ProductsPage
@@ -29,8 +32,18 @@ async def search_products(request: Request, q: str = "", limit: int = 20, skip: 
 
 @router.get("/{product_id}", response_model=dict)
 @limiter.limit("100/minute")
-async def read_product(request: Request, product_id: str, db: Session = Depends(get_db)):
-    prod = db.query(Products).filter(Products.id == product_id).first()
-    if not prod:
+async def read_product(request: Request, product_id: str, db: Session = Depends(get_db),  image_service: ImageService=Depends(get_image_service)):
+    product = db.query(Products).filter(Products.id == product_id).first()
+    if not product or not product.img_key: 
         raise HTTPException(status_code=404, detail="Product not found")
-    return {"product": prod}
+    
+    url = image_service.get_image_url(product.img_key)
+    
+    return {
+            "id": str(product.id),
+            "title": product.title,
+            "category": product.category,
+            "price": product.price,
+            "rating": product.rating,
+            "image_url": url,
+        }

@@ -3,6 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, status
 from backend.app.main import get_image_service
+from backend.app.services.image_service import ImageService
 from ..routers.auth import require_admin
 from sqlalchemy.orm import Session
 from ..database import get_db
@@ -30,7 +31,7 @@ async def create_product(request: Request,
                          data: CreateProductRequest,
                          image: UploadFile, 
                          db: Session = Depends(get_db), 
-                         image_service=Depends(get_image_service)):
+                         image_service: ImageService=Depends(get_image_service)):
     
     product = Products(
         title=data.title,
