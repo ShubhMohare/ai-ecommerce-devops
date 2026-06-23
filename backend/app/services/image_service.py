@@ -1,0 +1,36 @@
+from fastapi import UploadFile
+from fastapi import HTTPException
+from ..storage.storage import storage_client, ensure_bucket
+
+BUCKET = "image-bucket"
+
+class ImageService:
+    def __init__(self, bucket: str = BUCKET):
+        self.bucket = bucket
+        ensure_bucket(self.bucket)
+
+    def validate_image(self, content_type: str):
+        if not content_type or not content_type.startswith("image/"):
+            raise HTTPException(status_code=400, detail="Upload must be an image file")
+
+    async def create_image(self, product_id: int, upload_file: UploadFile, content_type: str):
+        self.validate_image(content_type or upload_file.content_type)
+
+        object_key = f"products/{product_id}/{upload_file.filename}"
+
+        data = await upload_file.read()
+        max_bytes = 10 * 1024 * 1024
+        if len(data) > max_bytes:
+            raise HTTPException(status_code=400, detail="Image too large")
+
+        try:
+            storage_client.put_object(
+                Bucket=self.bucket,
+                Key=object_key,
+                Body=data,
+                ContentType=content_type or upload_file.content_type,
+            )
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Failed to upload image: {e}")
+
+        return object_key

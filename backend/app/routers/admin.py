@@ -2,6 +2,7 @@ import shutil
 from pathlib import Path
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, status
+from backend.app.main import get_image_service
 from ..routers.auth import require_admin
 from sqlalchemy.orm import Session
 from ..database import get_db
@@ -18,34 +19,50 @@ MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 
 router = APIRouter(
     prefix="/admin",
-    tags=["admin"]
+    tags=["admin"],
+    dependencies=[Depends(require_admin)]
 )
 
 
-@router.post("/products", response_model=ProductResponse, dependencies=[Depends(require_admin)])
+@router.post("/products", response_model=ProductResponse)
 @limiter.limit("30/minute")
-async def create_product(request: Request,data: CreateProductRequest, db: Session = Depends(get_db)):
+async def create_product(request: Request,
+                         data: CreateProductRequest,
+                         image: UploadFile, 
+                         db: Session = Depends(get_db), 
+                         image_service=Depends(get_image_service)):
+    
     product = Products(
         title=data.title,
         category=data.category,
         price=data.price,
         rating=data.rating or 0.0,
-        img_key=data.img_key,
+        img_key="",
     )
     db.add(product)
     db.commit()
     db.refresh(product)
+    
+    object_key = await image_service.create_image(
+        product_id=product.id,
+        upload_file=image,
+        content_type=image.content_type,
+    )
+    
+    product.img_key = object_key
+    db.commit()
+    
     return product
 
 
-@router.get("/products", response_model=List[ProductResponse], dependencies=[Depends(require_admin)])
+@router.get("/products", response_model=List[ProductResponse])
 @limiter.limit("30/minute")
 async def list_products(request: Request, limit: int = 100, skip: int = 0, db: Session = Depends(get_db)):
     prods = db.query(Products).offset(skip).limit(limit).all()
     return prods
 
 
-@router.put("/products/{product_id}", response_model=ProductResponse, dependencies=[Depends(require_admin)])
+@router.put("/products/{product_id}", response_model=ProductResponse)
 @limiter.limit("30/minute")
 async def update_product(request: Request, product_id: str, data: UpdateProductRequest, db: Session = Depends(get_db)):
     product = db.query(Products).filter(Products.id == product_id).first()
@@ -59,7 +76,7 @@ async def update_product(request: Request, product_id: str, data: UpdateProductR
     return product
 
 
-@router.delete("/products/{product_id}", dependencies=[Depends(require_admin)])
+@router.delete("/products/{product_id}")
 @limiter.limit("30/minute")
 async def delete_product(request: Request, product_id: str, db: Session = Depends(get_db)):
     product = db.query(Products).filter(Products.id == product_id).first()
@@ -70,7 +87,7 @@ async def delete_product(request: Request, product_id: str, db: Session = Depend
     return {"msg": "deleted"}
 
 
-@router.post("/products/{product_id}/image", response_model=ProductResponse, dependencies=[Depends(require_admin)])
+@router.post("/products/{product_id}/image", response_model=ProductResponse)
 @limiter.limit("30/minute")
 async def upload_product_image(request: Request, product_id: str, file: UploadFile = File(...), db: Session = Depends(get_db)):
     product = db.query(Products).filter(Products.id == product_id).first()

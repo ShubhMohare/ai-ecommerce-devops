@@ -2,12 +2,15 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI
+from fastapi.concurrency import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+
+from backend.app.services.image_service import ImageService
 from .routers import users, payment, auth, admin, products
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from fastapi import Request
+from fastapi import Request, status
 from .extensions import limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -35,13 +38,27 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
 app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) :
+    app.state.image_service = ImageService()
+    yield
+    
+def get_image_service(request: Request)-> ImageService:
+    return request.app.state.image_service
+
+app = FastAPI(lifespan=lifespan)
 
 @app.exception_handler(RateLimitExceeded)
 async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded"})
+
+@app.get("/health", status_code=status.HTTP_200_OK)
+@limiter.limit("5/minute")
+async def health_check(request: Request):
+    return {"status": "ok"}
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
