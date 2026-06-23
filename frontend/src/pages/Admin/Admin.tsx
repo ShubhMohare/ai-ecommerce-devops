@@ -15,7 +15,7 @@ type CreateForm = {
   category: string;
   price: string;
   rating: string;
-  img_key: string;
+  img_file: string;
 };
 
 type CreateErrors = Partial<Record<keyof CreateForm, string>>;
@@ -41,6 +41,7 @@ function validateCreate(form: CreateForm): CreateErrors {
   const rating = parseFloat(form.rating);
   if (isNaN(rating) || rating < 0 || rating > 5)
     errors.rating = "Rating must be between 0 and 5.";
+  if (!form.img_file.trim()) errors.img_file = "Must select a image preview";
   return errors;
 }
 
@@ -49,7 +50,7 @@ const EMPTY_FORM: CreateForm = {
   category: "",
   price: "",
   rating: "",
-  img_key: "",
+  img_file: "",
 };
 
 export default function Admin() {
@@ -297,9 +298,23 @@ export default function Admin() {
     }
   };
 
-  function onChange(e: React.ChangeEvent<HTMLInputElement>) {
+  function onImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0] ?? null;
+    if (!f) {
+      setPreview("");
+      setCreateForm((s) => ({ ...s, img_file: "" }));
+      return;
+    }
+
     setFile(f);
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result);
+      setPreview(result);
+      setCreateForm((s) => ({ ...s, img_file: result }));
+    };
+    reader.readAsDataURL(f);
 
     setPreview(f ? URL.createObjectURL(f) : null);
   }
@@ -400,8 +415,13 @@ export default function Admin() {
             </Field>
           </div>
 
-          <Field label="Image Preview">
-            <input type="file" accept="image/*" onChange={onChange} />
+          <Field label="Image Preview" error={createErrors.img_file}>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={onImageChange}
+              className={input(!!createErrors.img_file)}
+            />
             {preview && (
               <img src={preview} alt="preview" style={{ maxWidth: 200 }} />
             )}
