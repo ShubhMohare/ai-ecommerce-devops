@@ -7,6 +7,7 @@ interface BookCardProps {
   title: string;
   image: string;
   price: number;
+  rating: number;
   description?: string;
 }
 
@@ -15,6 +16,7 @@ const BookCard: React.FC<BookCardProps> = ({
   title,
   image,
   price,
+  rating,
   description,
 }) => {
   if (!id) return null;
@@ -22,19 +24,29 @@ const BookCard: React.FC<BookCardProps> = ({
   return (
     <div className="border p-4 rounded">
       <Link to={`/product/${id}`}>
-        <img src={image} alt={title} className="w-full h-32 object-cover mb-2" />
+        <img
+          src={image}
+          alt={title}
+          className="w-full h-32 object-cover mb-2"
+        />
       </Link>
       <h2 className="font-bold">{title}</h2>
       {description ? (
         <p className="text-sm text-gray-600 mt-1 line-clamp-3">{description}</p>
       ) : null}
-      <p>${price}</p>
+      <div>
+        ${price} · ★ {rating}
+      </div>
       <AddToCart id={id} title={title} price={price} />
     </div>
   );
 };
 
-const AddToCart: React.FC<{ id: string; title: string; price: number }> = ({ id, title, price }) => {
+const AddToCart: React.FC<{ id: string; title: string; price: number }> = ({
+  id,
+  title,
+  price,
+}) => {
   const { addItem } = useCart();
   return (
     <div className="mt-2">

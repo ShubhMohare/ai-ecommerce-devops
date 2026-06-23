@@ -165,6 +165,7 @@ const MainContent = () => {
               title={product.title}
               image={product.image_url}
               price={product.price}
+              rating={product.rating}
               description={product.description}
             />
           ))}
