@@ -52,7 +52,11 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const removeItem = (id: string) => {
-    setItems((prev) => prev.filter((p) => p.id !== id));
+    setItems((prev) =>
+      prev
+        .map((p) => (p.id === id ? { ...p, qty: p.qty - 1 } : p))
+        .filter((p) => p.qty > 0)
+    );
   };
 
   const clear = () => setItems([]);
