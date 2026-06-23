@@ -23,7 +23,6 @@ const Sidebar = () => {
     setMinPrice,
     maxPrice,
     setMaxPrice,
-    setKeyword,
   } = useFilter();
 
   const { accessToken, setAccessToken } = useAuth();
@@ -56,14 +55,6 @@ const Sidebar = () => {
   };
 
   const [categories, setCategories] = useState<string[]>([]);
-  const [keywords] = useState<string[]>([
-    "electronics",
-    "clothing",
-    "home",
-    "books",
-    "toys",
-    "sports",
-  ]);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -98,16 +89,11 @@ const Sidebar = () => {
     setSelectedCategory(category);
   };
 
-  const handleKeywordClick = (keyword: string) => {
-    setKeyword(keyword);
-  };
-
   const handleResetFilters = () => {
     setSearchQuery("");
     setSelectedCategory("");
     setMinPrice(undefined);
     setMaxPrice(undefined);
-    setKeyword("");
   };
 
   return (
@@ -115,7 +101,7 @@ const Sidebar = () => {
       <Link to="/" className="text-2xl font-bold mb-10 mt-4">
         E-Commerce
       </Link>
-      <nav className="mb-5">
+      <nav className="mt-3 mb-5">
         {username ? (
           <>
             <span className="p-1 border bg-blue-100 rounded-md font-medium">
@@ -202,22 +188,6 @@ const Sidebar = () => {
             </label>
           ))}
         </section>
-
-        {/* Keywords Section */}
-        <div className="mb-5 mt-4">
-          <h2 className="text-xl font-semibold mb-3">Keywords</h2>
-          <div>
-            {keywords.map((keyword, index) => (
-              <button
-                key={index}
-                onClick={() => handleKeywordClick(keyword)}
-                className="block mb-2 px-4 py-2 w-full text-left border rounded hover:bg-gray-200"
-              >
-                {keyword.toUpperCase()}
-              </button>
-            ))}
-          </div>
-        </div>
 
         <button
           onClick={handleResetFilters}

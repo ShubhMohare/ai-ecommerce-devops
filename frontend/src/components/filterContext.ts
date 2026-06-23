@@ -9,8 +9,6 @@ export interface FilterContextType {
   setMinPrice: (price: number | undefined) => void;
   maxPrice: number | undefined;
   setMaxPrice: (price: number | undefined) => void;
-  keyword: string;
-  setKeyword: (keyword: string) => void;
 }
 
 export const FilterContext = createContext<FilterContextType | undefined>(

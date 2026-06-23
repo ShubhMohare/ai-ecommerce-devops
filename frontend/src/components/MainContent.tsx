@@ -15,8 +15,7 @@ interface Product {
 }
 
 const MainContent = () => {
-  const { searchQuery, selectedCategory, minPrice, maxPrice, keyword } =
-    useFilter();
+  const { searchQuery, selectedCategory, minPrice, maxPrice } = useFilter();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
@@ -28,15 +27,9 @@ const MainContent = () => {
   useEffect(() => {
     const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
-    let url =
+    const url =
       BASE_URL +
       `/products?limit=${itemsPerPage}&skip=${(currentPage - 1) * itemsPerPage}`;
-
-    if (keyword) {
-      url = BASE_URL + `/products/search?q=${keyword}`;
-    }
-
-    console.log("URL: " + url);
 
     axios
       .get(url)
@@ -47,7 +40,7 @@ const MainContent = () => {
       .catch((error) => {
         console.error("Error fetching data", error);
       });
-  }, [currentPage, keyword]);
+  }, [currentPage]);
 
   const getFilteredProducts = () => {
     let filteredProducts = products;

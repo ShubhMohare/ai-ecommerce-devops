@@ -9,7 +9,6 @@ export const FilterProvider: React.FC<{ children: ReactNode }> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [minPrice, setMinPrice] = useState<number | undefined>(undefined);
   const [maxPrice, setMaxPrice] = useState<number | undefined>(undefined);
-  const [keyword, setKeyword] = useState<string>("");
 
   return (
     <FilterContext.Provider
@@ -22,8 +21,6 @@ export const FilterProvider: React.FC<{ children: ReactNode }> = ({
         setMinPrice,
         maxPrice,
         setMaxPrice,
-        keyword,
-        setKeyword,
       }}
     >
       {children}
