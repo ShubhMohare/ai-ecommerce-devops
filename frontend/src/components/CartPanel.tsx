@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useCart } from "../contexts/CartContext";
 
-export default function CartDrawer() {
+export default function CartPanel() {
   const { items, removeItem, total, open, toggleOpen, clear } = useCart();
 
   const handleSubmit = async () => {

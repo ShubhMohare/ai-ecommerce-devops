@@ -9,7 +9,7 @@ import Login from "./pages/Login/Login";
 import Admin from "./pages/Admin/Admin";
 import { AuthProvider } from "./contexts/AuthContext";
 import { CartProvider } from "./contexts/CartContext";
-import CartDrawer from "./components/CartDrawer";
+import CartPanel from "./components/CartPanel";
 import useAuth from "./contexts/useAuth";
 
 function MainLayout({ children }: { children: React.ReactNode }) {
@@ -51,7 +51,7 @@ function App() {
               <Route path="/admin" element={<Admin />} />
               <Route path="/product/:id" element={<ProductDetail />} />
             </Routes>
-            <CartDrawer />
+            <CartPanel />
           </MainLayout>
         </CartProvider>
       </AuthProvider>

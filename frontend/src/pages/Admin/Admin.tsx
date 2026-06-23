@@ -74,6 +74,8 @@ export default function Admin() {
 
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -96,39 +98,48 @@ export default function Admin() {
     }
     setCreateErrors({});
     setCreating(true);
+
     try {
-      const payload = {
-        title: createForm.title.trim(),
-        category: createForm.category.trim(),
-        price: parseFloat(createForm.price),
-        rating: parseFloat(createForm.rating),
-        img_key: createForm.img_key.trim() || null,
-      };
+      const imageFile = file; // use your selected file state
+      if (!imageFile) {
+        show("Please choose an image.", "error");
+        return;
+      }
+
+      const form = new FormData();
+      form.append("title", createForm.title.trim());
+      form.append("category", createForm.category.trim());
+      form.append("price", createForm.price);
+      form.append("rating", createForm.rating);
+      form.append("image", imageFile);
 
       const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
       const res = await fetchWithAuth(BASE_URL + "/admin/products", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: form,
       });
-      if (res.ok) {
-        const created = await res.json();
-        setProducts((p) => [created, ...p]);
-        setCreateForm(EMPTY_FORM);
-        show("Product created successfully.");
-        if (createFileRef.current) createFileRef.current.value = "";
-      } else {
+
+      if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         show(err?.detail || "Failed to create product.", "error");
+        return;
       }
+
+      const created: Product = await res.json();
+      setProducts((p) => [created, ...p]);
+      setCreateForm(EMPTY_FORM);
+      show("Product created successfully.");
+
+      if (createFileRef.current) createFileRef.current.value = "";
+      setFile(null);
+      setPreview(null);
     } catch {
       show("Network error.", "error");
     } finally {
       setCreating(false);
     }
   };
-
   const handleSearch = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!searchQuery.trim()) return;
@@ -281,6 +292,13 @@ export default function Admin() {
     }
   };
 
+  function onChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0] ?? null;
+    setFile(f);
+
+    setPreview(f ? URL.createObjectURL(f) : null);
+  }
+
   if (loading) return <div className="p-5 text-gray-500">Loading...</div>;
 
   return (
@@ -377,15 +395,11 @@ export default function Admin() {
             </Field>
           </div>
 
-          <Field label="Image URL (optional)">
-            <input
-              value={createForm.img_key}
-              onChange={(e) =>
-                setCreateForm((s) => ({ ...s, img_key: e.target.value }))
-              }
-              className={input(false)}
-              placeholder="https://..."
-            />
+          <Field label="Image Preview">
+            <input type="file" accept="image/*" onChange={onChange} />
+            {preview && (
+              <img src={preview} alt="preview" style={{ maxWidth: 200 }} />
+            )}
           </Field>
 
           <button
