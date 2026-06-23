@@ -17,14 +17,16 @@ async def read_products(request: Request, limit: int = 12, skip: int = 0, db: Se
     prods = db.query(Products).offset(skip).limit(limit).all()
     return {
         "products": [
-            {
-                "id": str(p.id),
-                "title": p.title,
-                "category": p.category,
-                "price": p.price,
-                "rating": p.rating,
-                "image_url": image_service.get_image_url(p.img_key) if p.img_key else None,
-            }
+            ProductResponse(
+                id=str(p.id),
+                title=p.title,
+                category=p.category,
+                price=p.price,
+                rating=p.rating,
+                image_url=image_service.get_image_url(p.img_key) if p.img_key else None,
+                created_at=p.created_at,
+                updated_at=p.updated_at
+            )
             for p in prods
         ],
         "total": total,
