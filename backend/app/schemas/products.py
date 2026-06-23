@@ -29,7 +29,7 @@ class ProductResponse(BaseModel):
     category: str
     price: float
     rating: float
-    img_key: Optional[str] = None
+    image_url: Optional[str] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 

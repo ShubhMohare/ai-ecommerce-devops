@@ -1,5 +1,6 @@
 from fastapi import UploadFile
 from fastapi import HTTPException
+from botocore.exceptions import ClientError
 from ..storage.storage import storage_client, ensure_bucket
 
 BUCKET = "image-bucket"
@@ -35,9 +36,25 @@ class ImageService:
 
         return object_key
     
+    def delete_image(self, key:str):
+        if not key:
+            return
+    
+        obj_key = key.lstrip("/")
+
+        try:
+            self.s3.delete_object(Bucket=self.bucket, Key=obj_key)
+        except ClientError as e:
+            code = e.response.get("Error", {}).get("Code")
+            if code in ("NoSuchKey", "404", "NotFound"):
+                return
+            raise
+        
+    
     def get_image_url(self, key:str, expires_in=3600)-> str:
         return storage_client.generate_presigned_url(
             ClientMethod="get_object",
             Params={"Bucket": self.bucket, "Key": key},
             ExpiresIn=expires_in,
         )
+        
