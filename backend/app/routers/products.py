@@ -72,7 +72,7 @@ async def read_product(request: Request, product_id: str, db: Session = Depends(
     
     url = image_service.get_image_url(product.img_key)
     
-    return {
+    return {"product":{
             "id": str(product.id),
             "title": product.title,
             "category": product.category,
@@ -80,3 +80,4 @@ async def read_product(request: Request, product_id: str, db: Session = Depends(
             "rating": product.rating,
             "image_url": url,
         }
+    }

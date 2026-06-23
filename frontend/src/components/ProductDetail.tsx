@@ -5,11 +5,13 @@ import { useCart } from "../contexts/CartContext";
 
 interface Product {
   id: string;
-  thumbnail?: string;
+  // thumbnail?: string;
   title: string;
-  description: string;
+  // description: string;
+  category: string;
   price: number;
   rating: number;
+  image_url: string;
 }
 
 const ProductDetail = () => {
@@ -17,10 +19,12 @@ const ProductDetail = () => {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+
   useEffect(() => {
     if (!id || id === "undefined") return;
     axios
-      .get(`/products/${id}`)
+      .get(BASE_URL + `/products/${id}`)
       .then((response) => {
         setProduct(response.data.product as Product);
         setLoading(false);
@@ -42,12 +46,12 @@ const ProductDetail = () => {
         ← Back
       </Link>
       <img
-        src={product.thumbnail}
+        src={product.image_url}
         alt={product.title}
         className="mt-5 w-[50%] h-auto mb-5"
       />
       <h1 className="text-2xl font-bold mb-2">{product.title}</h1>
-      <p className="text-gray-500 mb-1 capitalize">{product.description}</p>
+      <p className="text-gray-500 mb-1 capitalize">{product.category}</p>
       <div className="flex">
         <p>Price: ${product.price}</p>
         <p className="ml-10">Rating: {product.rating}</p>
