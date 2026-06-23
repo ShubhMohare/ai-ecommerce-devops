@@ -1,8 +1,6 @@
 import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
 import ProductDetail from "./components/ProductDetail";
-import TopSellers from "./components/TopSellers";
-import PopularBlogs from "./components/PopularBlogs";
 import Home from "./pages/Home/Home";
 import Register from "./pages/Register/Register";
 import Login from "./pages/Login/Login";
@@ -25,14 +23,9 @@ function MainLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen justify-center">
-      <div className="rounded w-full flex justify-between ">
+      <div className="rounded w-full flex justify-left ">
         <Sidebar />
         <div className="items-center">{children}</div>
-
-        <div>
-          <TopSellers />
-          <PopularBlogs />
-        </div>
       </div>
     </div>
   );
