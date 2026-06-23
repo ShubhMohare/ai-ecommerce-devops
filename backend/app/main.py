@@ -6,7 +6,7 @@ from fastapi.concurrency import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from backend.app.services.image_service import ImageService
+from .services.image_service import ImageService
 from .routers import users, payment, auth, admin, products
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -20,7 +20,12 @@ load_dotenv()
 UPLOADS_DIR = Path(__file__).parent.parent / "uploads"
 UPLOADS_DIR.mkdir(exist_ok=True)
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI) :
+    app.state.image_service = ImageService()
+    yield
+
+app = FastAPI(lifespan=lifespan)
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 app.include_router(payment.router)
 app.include_router(auth.router)
@@ -40,16 +45,6 @@ app.add_middleware(
 
 app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
-
-@asynccontextmanager
-async def lifespan(app: FastAPI) :
-    app.state.image_service = ImageService()
-    yield
-    
-def get_image_service(request: Request)-> ImageService:
-    return request.app.state.image_service
-
-app = FastAPI(lifespan=lifespan)
 
 @app.exception_handler(RateLimitExceeded)
 async def rate_limit_handler(request: Request, exc: RateLimitExceeded):

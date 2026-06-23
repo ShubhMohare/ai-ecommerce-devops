@@ -10,16 +10,12 @@ class CreateProductRequest(BaseModel):
     category: str
     price: float
     rating: Optional[float] = 0.0
-    img_key: Optional[str] = None
-
 
 class UpdateProductRequest(BaseModel):
     title: Optional[str] = None
     category: Optional[str] = None
     price: Optional[float] = None
     rating: Optional[float] = None
-    img_key: Optional[str] = None
-
 
 class ProductResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

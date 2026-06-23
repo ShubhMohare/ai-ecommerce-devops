@@ -1,15 +1,16 @@
+import json
 import shutil
 from pathlib import Path
 from uuid import uuid4
-from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, status
-from backend.app.main import get_image_service
-from backend.app.services.image_service import ImageService
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile, File, status
+from .deps import get_image_service
+from ..services.image_service import ImageService
 from ..routers.auth import require_admin
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models.products import Products
 from ..schemas.products import CreateProductRequest, UpdateProductRequest, ProductResponse
-from typing import List
+from typing import List, Optional
 from ..extensions import limiter
 
 UPLOADS_DIR = Path(__file__).parent.parent.parent / "uploads"
@@ -25,13 +26,35 @@ router = APIRouter(
 )
 
 
+async def parse_create_product(
+    title: str = Form(...),
+    category: str = Form(...),
+    price: float = Form(...),
+    rating: Optional[float] = Form(None),
+) -> CreateProductRequest:
+    return CreateProductRequest(title=title, category=category, price=price, rating=rating)
+
+async def parse_update_product(
+    title: Optional[str] = Form(None),
+    category: Optional[str] = Form(None),
+    price: Optional[float] = Form(None),
+    rating: Optional[float] = Form(None),
+) -> UpdateProductRequest:
+    return UpdateProductRequest(
+        title=title,
+        category=category,
+        price=price,
+        rating=rating,
+    )
+
 @router.post("/products", response_model=ProductResponse)
 @limiter.limit("30/minute")
 async def create_product(request: Request,
-                         data: CreateProductRequest,
                          image: UploadFile, 
+                         data: CreateProductRequest = Depends(parse_create_product),
                          db: Session = Depends(get_db), 
                          image_service: ImageService=Depends(get_image_service)):
+
     
     product = Products(
         title=data.title,
@@ -53,8 +76,16 @@ async def create_product(request: Request,
     product.img_key = object_key
     db.commit()
     
-    return product
-
+    return ProductResponse(
+        id=product.id,
+        title=product.title,
+        category=product.category,
+        price=product.price,
+        rating=product.rating,
+        image_url=image_service.get_image_url(product.img_key) if product.img_key else None,
+        created_at=product.created_at,
+        updated_at=product.updated_at
+    )
 
 @router.get("/products", response_model=List[ProductResponse])
 @limiter.limit("30/minute")
@@ -72,6 +103,8 @@ async def list_products(request: Request,
             price=p.price,
             rating=p.rating,
             image_url=image_service.get_image_url(p.img_key) if p.img_key else None,
+            created_at=p.created_at,
+            updated_at=p.updated_at
         )
         for p in prods
     ]
@@ -81,8 +114,8 @@ async def list_products(request: Request,
 @limiter.limit("30/minute")
 async def update_product(request: Request, 
                          product_id: str, 
-                         data: UpdateProductRequest, 
                          image: UploadFile | None = File(None), 
+                         data: UpdateProductRequest = Depends(parse_update_product), 
                          db: Session = Depends(get_db),
                          image_service: ImageService = Depends(get_image_service)):
     product = db.query(Products).filter(Products.id == product_id).first()
@@ -97,7 +130,6 @@ async def update_product(request: Request,
         if image.content_type not in ALLOWED_IMAGE_TYPES:
             raise HTTPException(status_code=400, detail="Unsupported image type")
 
-        # upload new image (choose ONE approach: MinIO service or local file)
         object_key = await image_service.create_image(
             product_id=product.id,
             upload_file=image,
@@ -107,7 +139,17 @@ async def update_product(request: Request,
     
     db.commit()
     db.refresh(product)
-    return product
+    return ProductResponse(
+        id=product.id,
+        title=product.title,
+        category=product.category,
+        price=product.price,
+        rating=product.rating,
+        image_url=image_service.get_image_url(product.img_key) if product.img_key else None,
+        created_at=product.created_at,
+        updated_at=product.updated_at
+    )
+
 
 
 @router.delete("/products/{product_id}")

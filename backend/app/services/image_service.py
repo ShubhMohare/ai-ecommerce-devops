@@ -36,14 +36,14 @@ class ImageService:
 
         return object_key
     
-    def delete_image(self, key:str):
+    async def delete_image(self, key:str):
         if not key:
             return
     
         obj_key = key.lstrip("/")
 
         try:
-            self.s3.delete_object(Bucket=self.bucket, Key=obj_key)
+            storage_client.delete_object(Bucket=self.bucket, Key=obj_key)
         except ClientError as e:
             code = e.response.get("Error", {}).get("Code")
             if code in ("NoSuchKey", "404", "NotFound"):

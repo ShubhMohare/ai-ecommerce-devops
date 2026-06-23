@@ -22,6 +22,6 @@ storage_client = boto3.client(
 
 def ensure_bucket(name: str):
     try:
-        storage_client.meta.client.head_bucket(Bucket=name)
+        storage_client.head_bucket(Bucket=name)
     except Exception:
         storage_client.create_bucket(Bucket=name)

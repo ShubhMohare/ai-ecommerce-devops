@@ -1,8 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
-
-from backend.app.main import get_image_service
-from backend.app.services.image_service import ImageService
+from .deps import get_image_service
+from ..services.image_service import ImageService
 from ..database import get_db
 from ..models.products import Products
 from ..schemas.products import ProductResponse, ProductsPage
