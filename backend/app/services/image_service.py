@@ -1,7 +1,7 @@
 from fastapi import UploadFile
 from fastapi import HTTPException
 from botocore.exceptions import ClientError
-from ..storage.storage import storage_client, ensure_bucket
+from ..storage.storage import storage_client, ensure_bucket, public_storage_client
 
 BUCKET = "image-bucket"
 
@@ -52,7 +52,7 @@ class ImageService:
         
     
     def get_image_url(self, key:str, expires_in=3600)-> str:
-        return storage_client.generate_presigned_url(
+        return public_storage_client.generate_presigned_url(
             ClientMethod="get_object",
             Params={"Bucket": self.bucket, "Key": key},
             ExpiresIn=expires_in,

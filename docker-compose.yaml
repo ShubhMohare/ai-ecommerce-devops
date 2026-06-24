@@ -6,6 +6,8 @@ services:
     container_name: backend
     env_file:
       - ./backend/.env
+    volumes:
+      - ./backend:/app
     ports:
       - "8000:8000"
     depends_on:
@@ -19,6 +21,9 @@ services:
     container_name: frontend
     env_file:
       - ./frontend/.env
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     ports:
       - "3000:3000"
     environment:
