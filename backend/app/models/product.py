@@ -1,17 +1,17 @@
 import uuid
 from ..database import Base
-from datetime import datetime, timezone
-from sqlalchemy import Column, DateTime, String, Boolean, Float, ForeignKey, func
+from sqlalchemy import Column, DateTime, String, Boolean, Numeric, ForeignKey, func
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import relationship
 
-class Products(Base):
+class Product(Base):
     __tablename__ = "products"
     
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     title = Column(String, nullable=False)
     category = Column(String, nullable=False)
-    price = Column(Float, nullable=False)
-    rating = Column(Float, nullable=False)
+    price = Column(Numeric(10, 2), nullable=False)
+    rating = Column(Numeric(3, 2), nullable=False)
     img_key = Column(String(length=512), nullable=True, index=True) 
     updated_at = Column(
         DateTime(timezone=True),
@@ -21,3 +21,6 @@ class Products(Base):
     )
 
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    
+    cart_products = relationship("CartProduct", back_populates="product")
+    order_products = relationship("OrderProduct", back_populates="product")

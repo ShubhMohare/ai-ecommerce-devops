@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..models.users import Users
+from ..models.users import User
 from ..models.refresh_token import RefreshToken
 from ..schemas.users import CreateUserRequest, UserResponse
 from passlib.context import CryptContext
@@ -35,7 +35,7 @@ db_dependency = Annotated[Session, Depends(get_db)]
 
 
 def authenticate_user(username: str, password: str, db: Session):
-    user = db.query(Users).filter(Users.username == username).first()
+    user = db.query(User).filter(User.username == username).first()
     if not user:
         return False
     if not bcrypt_context.verify(password, user.hashed_password):
@@ -54,7 +54,7 @@ def _hash_token(raw: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def issue_refresh_token(user: Users, db: Session, response: Response) -> None:
+def issue_refresh_token(user: User, db: Session, response: Response) -> None:
     raw_token = secrets.token_urlsafe(64)
     token_hash = _hash_token(raw_token)
     expires_at = datetime.now(timezone.utc) + timedelta(days=REFRESH_EXPIRE_DAYS)
@@ -86,14 +86,14 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_bearer)], db: db
         if username is None or user_id is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
 
-        user = db.query(Users).filter(Users.username == username).first()
+        user = db.query(User).filter(User.username == username).first()
         if user is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
         return user
     except JWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
 
-def require_admin(user: Annotated[Users, Depends(get_current_user)]):
+def require_admin(user: Annotated[User, Depends(get_current_user)]):
     if not getattr(user, "role", None) == "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admins only")
     return user
@@ -102,11 +102,11 @@ def require_admin(user: Annotated[Users, Depends(get_current_user)]):
 @router.post("/register", response_model=Token)
 @limiter.limit("10/minute")
 async def register(request: Request, create_user_request: CreateUserRequest, db: db_dependency, response: Response):
-    existing = db.query(Users).filter(Users.username == create_user_request.username).first()
+    existing = db.query(User).filter(User.username == create_user_request.username).first()
     if existing is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="User already exists")
 
-    user_model = Users(
+    user_model = User(
         username=create_user_request.username,
         hashed_password=bcrypt_context.hash(create_user_request.password),
         is_active=True,
@@ -149,7 +149,7 @@ async def refresh_token(request: Request, db: db_dependency, response: Response)
     ):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token")
 
-    user = db.query(Users).filter(Users.id == db_token.user_id).first()
+    user = db.query(User).filter(User.id == db_token.user_id).first()
     if user is None or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
 
@@ -178,5 +178,5 @@ async def logout(request: Request, db: db_dependency, response: Response):
 
 @router.get("/me", response_model=UserResponse)
 @limiter.limit("10/minute")
-async def read_current_user(request: Request, current_user: Annotated[Users, Depends(get_current_user)]):
+async def read_current_user(request: Request, current_user: Annotated[User, Depends(get_current_user)]):
     return current_user

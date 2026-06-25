@@ -5,7 +5,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
-from ..models.users import Users
+from ..models.users import User
 from ..schemas.users import CreateUserRequest, UserResponse
 from ..database.db import get_db
 from passlib.context import CryptContext
@@ -25,7 +25,7 @@ db_dependency = Annotated[Session, Depends(get_db)]
 @limiter.limit("30/minute")
 async def read_users(request: Request, 
                      db: db_dependency):
-    users = db.query(Users).all()
+    users = db.query(User).all()
     
     return [UserResponse.model_validate(u) for u in users]
 
@@ -37,11 +37,11 @@ async def create_user(request: Request,
 
     username = create_user_request.username.strip()
 
-    user_model = db.query(Users).filter(Users.username == username).first()
+    user_model = db.query(User).filter(User.username == username).first()
     if user_model is not None:
         return HTTPException(status_code=status.HTTP_409_CONFLICT, content={"message": "User already exists"})
 
-    create_user_model = Users(
+    create_user_model = User(
         username=username,
         hashed_password=bcrypt_context.hash(create_user_request.password),
         role="customer",

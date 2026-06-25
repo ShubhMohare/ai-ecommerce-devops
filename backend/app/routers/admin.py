@@ -8,7 +8,7 @@ from ..services.image_service import ImageService
 from ..routers.auth import require_admin
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..models.products import Products
+from ..models.product import Product
 from ..schemas.products import CreateProductRequest, UpdateProductRequest, ProductResponse
 from typing import List, Optional
 from ..extensions import limiter
@@ -56,7 +56,7 @@ async def create_product(request: Request,
                          image_service: ImageService=Depends(get_image_service)):
 
     
-    product = Products(
+    product = Product(
         title=data.title,
         category=data.category,
         price=data.price,
@@ -94,7 +94,7 @@ async def list_products(request: Request,
                         skip: int = 0,
                         db: Session = Depends(get_db),  
                         image_service: ImageService = Depends(get_image_service)):
-    prods = db.query(Products).offset(skip).limit(limit).all()
+    prods = db.query(Product).offset(skip).limit(limit).all()
     return [
         ProductResponse(
             id=str(p.id),
@@ -118,7 +118,7 @@ async def update_product(request: Request,
                          data: UpdateProductRequest = Depends(parse_update_product), 
                          db: Session = Depends(get_db),
                          image_service: ImageService = Depends(get_image_service)):
-    product = db.query(Products).filter(Products.id == product_id).first()
+    product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
     
@@ -158,7 +158,7 @@ async def delete_product(request: Request,
                          product_id: str, 
                          db: Session = Depends(get_db),
                          image_service: ImageService = Depends(get_image_service)):
-    product = db.query(Products).filter(Products.id == product_id).first()
+    product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
 
@@ -172,7 +172,7 @@ async def delete_product(request: Request,
 @router.post("/products/{product_id}/image", response_model=ProductResponse)
 @limiter.limit("30/minute")
 async def upload_product_image(request: Request, product_id: str, file: UploadFile = File(...), db: Session = Depends(get_db)):
-    product = db.query(Products).filter(Products.id == product_id).first()
+    product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
 
