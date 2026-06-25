@@ -5,7 +5,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
-from ..models.users import User
+from ..models.user import User
 from ..schemas.users import CreateUserRequest, UserResponse
 from ..database.db import get_db
 from passlib.context import CryptContext
