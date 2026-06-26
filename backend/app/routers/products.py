@@ -9,7 +9,6 @@ from ..extensions import limiter
 
 router = APIRouter(prefix="/products", tags=["products"])
 
-
 @router.get("", response_model=ProductsPage)
 @limiter.limit("100/minute")
 async def read_products(request: Request, limit: int = 12, skip: int = 0, db: Session = Depends(get_db), image_service: ImageService = Depends(get_image_service)):
