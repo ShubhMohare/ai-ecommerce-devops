@@ -6,6 +6,7 @@ from ..database import get_db
 from ..models import Cart, User, CartProduct
 from ..models.cart import CartStatus
 from .auth import get_current_user
+from pydantic import Field
 
 router = APIRouter(
     prefix="/carts",
@@ -16,16 +17,29 @@ user_dependency = Annotated[User, Depends(get_current_user)]
 
 @router.get("", status_code=status.HTTP_200_OK)
 @limiter.limit("5/minute")
-async def get_cart(request: Request):
-    pass
+async def get_cart(request: Request,
+                   current_user: user_dependency,
+                   db: Session = Depends(get_db)):
+    cart = db.query(Cart).filter(Cart.user_id == current_user.id,
+                                Cart.status == CartStatus.active).first()
+    
+    if cart is None:
+        cart = Cart(user_id = current_user.id)
+        db.add(cart)
+        db.commit()
+        db.refresh(cart)
+        
+    all = db.query(CartProduct).filter(CartProduct.cart_id == cart.id).all()
+    
+    return all
 
 
-@router.patch("/products/{product_id}")
+@router.post("/products/{product_id}")
 @limiter.limit("5/minute")
-async def update_quantity(request: Request, 
+async def add_product(request: Request, 
                           product_id: int, 
-                          quantity: int, 
                           current_user: user_dependency,
+                          quantity: int = Field(gt=0), 
                           db: Session = Depends(get_db)):
     cart = db.query(Cart).filter(Cart.user_id == current_user.id,
                                  Cart.status == CartStatus.active).first()
@@ -42,13 +56,42 @@ async def update_quantity(request: Request,
     if cart_product is None:
         raise HTTPException(status_code=404, detail="Cart Product not found")
     
-    cart_product.quantity = quantity
+    cart_product.quantity += quantity
+
+    db.commit()
+    db.refresh(cart_product) 
+    
+    return cart_product
+
+@router.delete("/products/{product_id}")
+@limiter.limit("5/minute")
+async def remove_product(request: Request, 
+                          product_id: int, 
+                          current_user: user_dependency,
+                          quantity: int = Field(gt=0), 
+                          db: Session = Depends(get_db)):
+    cart = db.query(Cart).filter(Cart.user_id == current_user.id,
+                                 Cart.status == CartStatus.active).first()
+    
+    if cart is None:
+        cart = Cart(user_id = current_user.id)
+        db.add(cart)
+        db.commit()
+        db.refresh(cart)
+    
+    cart_product = db.query(CartProduct).filter(CartProduct.cart_id == cart.id,
+                                                CartProduct.product_id == product_id).first()
+    
+    if cart_product is None:
+        raise HTTPException(status_code=404, detail="Cart Product not found")
+    
+    cart_product.quantity -= quantity
     
     if cart_product.quantity < 1:
         db.delete(cart_product)
         db.commit()
         return {"detail": "Item removed from cart"}
-
+    
     db.commit()
     db.refresh(cart_product) 
     
