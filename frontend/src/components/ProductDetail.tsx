@@ -68,31 +68,3 @@ const ProductDetail = () => {
 };
 
 export default ProductDetail;
-
-// const AddToCartButton = ({ product }: { product: Product }) => {
-//   const { addItem } = useCart();
-//   return (
-//     <button
-//       onClick={async () => {
-//         const BASE_URL = import.meta.env.VITE_BACKEND_URL;
-
-//         await axios
-//           .post(BASE_URL + "/products/" + product.id)
-//           .then(() => {
-//             addItem({
-//               id: product.id,
-//               title: product.title,
-//               price: product.price,
-//               qty: 1,
-//             });
-//           })
-//           .catch((error) => {
-//             console.error("Error fetching data", error);
-//           });
-//       }}
-//       className="mt-2 px-4 py-2 bg-blue-500 text-white rounded"
-//     >
-//       Add to cart
-//     </button>
-//   );
-// };
