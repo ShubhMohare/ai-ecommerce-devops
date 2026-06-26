@@ -5,9 +5,8 @@ from fastapi import FastAPI
 from fastapi.concurrency import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-
 from .services.image_service import ImageService
-from .routers import users, payment, auth, admin, products
+from .routers import users, payment, auth, admin, products, carts
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi import Request, status
@@ -32,6 +31,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(admin.router)
 app.include_router(products.router)
+app.include_router(carts.router)
 
 origins = os.getenv("ALLOWED_ORIGINS", "")
 
