@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from ..extensions import limiter
 from ..database import get_db
-from ..models import Cart, User, CartProduct
+from ..models import Cart, User, CartProduct, Product
 from ..models.cart import CartStatus
 from .auth import get_current_user
 from pydantic import Field
@@ -24,14 +24,11 @@ async def get_cart(request: Request,
                                 Cart.status == CartStatus.active).first()
     
     if cart is None:
-        cart = Cart(user_id = current_user.id)
-        db.add(cart)
-        db.commit()
-        db.refresh(cart)
+        return []
         
-    all = db.query(CartProduct).filter(CartProduct.cart_id == cart.id).all()
+    products = db.query(CartProduct).filter(CartProduct.cart_id == cart.id).all()
     
-    return all
+    return products
 
 
 @router.post("/products/{product_id}")
@@ -39,7 +36,6 @@ async def get_cart(request: Request,
 async def add_product(request: Request, 
                           product_id: int, 
                           current_user: user_dependency,
-                          quantity: int = Field(gt=0), 
                           db: Session = Depends(get_db)):
     cart = db.query(Cart).filter(Cart.user_id == current_user.id,
                                  Cart.status == CartStatus.active).first()
@@ -54,9 +50,22 @@ async def add_product(request: Request,
                                                 CartProduct.product_id == product_id).first()
     
     if cart_product is None:
-        raise HTTPException(status_code=404, detail="Cart Product not found")
+        product = db.query(Product).filter(Product.id == product_id).first()
+        
+        if product is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+        
+        cart_product = CartProduct(
+            cart_id = cart.id,
+            product_id = product_id,
+            unit_price = product.price
+        )
+        
+        db.add(cart_product)
+        db.commit()
+        return {"detail": "Item added to cart"}
     
-    cart_product.quantity += quantity
+    cart_product.quantity += 1
 
     db.commit()
     db.refresh(cart_product) 
@@ -68,7 +77,6 @@ async def add_product(request: Request,
 async def remove_product(request: Request, 
                           product_id: int, 
                           current_user: user_dependency,
-                          quantity: int = Field(gt=0), 
                           db: Session = Depends(get_db)):
     cart = db.query(Cart).filter(Cart.user_id == current_user.id,
                                  Cart.status == CartStatus.active).first()
@@ -85,7 +93,7 @@ async def remove_product(request: Request,
     if cart_product is None:
         raise HTTPException(status_code=404, detail="Cart Product not found")
     
-    cart_product.quantity -= quantity
+    cart_product.quantity -= 1
     
     if cart_product.quantity < 1:
         db.delete(cart_product)
