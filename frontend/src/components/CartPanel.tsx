@@ -1,8 +1,10 @@
 import axios from "axios";
 import { useCart } from "../contexts/useCart";
+import useAuth from "../contexts/useAuth";
 
 export default function CartPanel() {
   const { items, removeItem, total, open, toggleOpen, clear } = useCart();
+  const { api } = useAuth();
 
   const handleSubmit = async () => {
     const body = items.map((i) => ({
@@ -55,7 +57,22 @@ export default function CartPanel() {
             </div>
             <div>
               <button
-                onClick={() => removeItem(it.id)}
+                onClick={async () => {
+                  try {
+                    console.log(it.id);
+                    await api.delete(`/carts/products/${it.id}`);
+
+                    removeItem(it.id);
+                  } catch (error) {
+                    if (axios.isAxiosError(error)) {
+                      console.log(error.response?.status);
+                      console.log(error.response?.data);
+                      console.log(error.response?.headers);
+                    } else {
+                      console.error(error);
+                    }
+                  }
+                }}
                 className="text-sm text-red-500"
               >
                 Remove

@@ -18,10 +18,10 @@ const AddToCartButton = ({
     <button
       onClick={async () => {
         try {
-          const res = await api.post(`/carts/products/${id}`);
+          await api.post(`/carts/products/${id}`);
 
           addItem({
-            id: res.data.id,
+            id: id,
             title: title,
             price: price,
             qty: 1,
