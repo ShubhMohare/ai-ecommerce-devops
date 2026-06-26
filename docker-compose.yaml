@@ -56,7 +56,10 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     ports:
       - "9000:9000"
+    volumes:
+      - minio_data:/data
     command: server /data
 
 volumes:
   postgres_data:
+  minio_data:
