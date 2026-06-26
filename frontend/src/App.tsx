@@ -5,8 +5,8 @@ import Home from "./pages/Home/Home";
 import Register from "./pages/Register/Register";
 import Login from "./pages/Login/Login";
 import Admin from "./pages/Admin/Admin";
-import { AuthProvider } from "./contexts/AuthContext";
-import { CartProvider } from "./contexts/CartContext";
+import { AuthProvider } from "./contexts/authContext";
+import { CartProvider } from "./contexts/CartProvider";
 import CartPanel from "./components/CartPanel";
 import useAuth from "./contexts/useAuth";
 

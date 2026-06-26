@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useCart } from "../contexts/CartContext";
+import { useCart } from "../contexts/useCart";
 
 export default function CartPanel() {
   const { items, removeItem, total, open, toggleOpen, clear } = useCart();

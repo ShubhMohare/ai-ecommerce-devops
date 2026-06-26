@@ -3,7 +3,7 @@ import { useFilter } from "./useFilter";
 import { Link, useNavigate } from "react-router-dom";
 import useAuth from "../contexts/useAuth";
 import axios from "axios";
-import { useCart } from "../contexts/CartContext";
+import { useCart } from "../contexts/useCart";
 
 interface Product {
   category: string;
@@ -59,16 +59,17 @@ const Sidebar = () => {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await fetch("http://127.0.0.1:8000/products");
-        const data: FetchResponse = await response.json();
+        const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+        const response = await axios.get<FetchResponse>(`${BASE_URL}/products`);
+        const listProducts = response.data.products;
 
         const uniqueCategories = Array.from(
-          new Set(data.products.map((product) => product.category))
+          new Set(listProducts.map((product) => product.category))
         );
 
         setCategories(uniqueCategories);
       } catch (error) {
-        console.log("Error fetching categories:", error);
+        console.error("Error fetching product", error);
       }
     };
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
-import { useCart } from "../contexts/CartContext";
+import AddToCartButton from "./AddToCartButton";
 
 interface Product {
   id: string;
@@ -33,7 +33,7 @@ const ProductDetail = () => {
         console.error("Error fetching product", error);
         setLoading(false);
       });
-  }, [id]);
+  }, [BASE_URL, id]);
 
   if (!id || id === "undefined")
     return <div className="p-5">Invalid product ID.</div>;
@@ -57,7 +57,11 @@ const ProductDetail = () => {
         <p className="ml-10">Rating: {product.rating}</p>
       </div>
       <div className="mt-4">
-        <AddToCartButton product={product} />
+        <AddToCartButton
+          id={product.id}
+          title={product.title}
+          price={product.price}
+        />
       </div>
     </div>
   );
@@ -65,21 +69,30 @@ const ProductDetail = () => {
 
 export default ProductDetail;
 
-const AddToCartButton = ({ product }: { product: Product }) => {
-  const { addItem } = useCart();
-  return (
-    <button
-      onClick={() =>
-        addItem({
-          id: product.id,
-          title: product.title,
-          price: product.price,
-          qty: 1,
-        })
-      }
-      className="mt-2 px-4 py-2 bg-blue-500 text-white rounded"
-    >
-      Add to cart
-    </button>
-  );
-};
+// const AddToCartButton = ({ product }: { product: Product }) => {
+//   const { addItem } = useCart();
+//   return (
+//     <button
+//       onClick={async () => {
+//         const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+
+//         await axios
+//           .post(BASE_URL + "/products/" + product.id)
+//           .then(() => {
+//             addItem({
+//               id: product.id,
+//               title: product.title,
+//               price: product.price,
+//               qty: 1,
+//             });
+//           })
+//           .catch((error) => {
+//             console.error("Error fetching data", error);
+//           });
+//       }}
+//       className="mt-2 px-4 py-2 bg-blue-500 text-white rounded"
+//     >
+//       Add to cart
+//     </button>
+//   );
+// };

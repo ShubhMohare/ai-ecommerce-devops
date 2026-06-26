@@ -1,23 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-
-type CartItem = {
-  id: string;
-  title: string;
-  price: number;
-  qty: number;
-};
-
-type CartContextType = {
-  items: CartItem[];
-  addItem: (item: CartItem) => void;
-  removeItem: (id: string) => void;
-  clear: () => void;
-  total: number;
-  toggleOpen: () => void;
-  open: boolean;
-};
-
-const CartContext = createContext<CartContextType | undefined>(undefined);
+import React, { useEffect, useState } from "react";
+import CartContext from "./cartContext";
+import type { CartItem } from "./cartContext";
 
 export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const [items, setItems] = useState<CartItem[]>(() => {
@@ -28,13 +11,14 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
       return [];
     }
   });
+
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     try {
       localStorage.setItem("cart_items", JSON.stringify(items));
-    } catch {
-      //
+    } catch (error) {
+      console.error(error);
     }
   }, [items]);
 
@@ -60,9 +44,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const clear = () => setItems([]);
-
   const total = items.reduce((s, i) => s + i.price * i.qty, 0);
-
   const toggleOpen = () => setOpen((v) => !v);
 
   return (
@@ -73,11 +55,3 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     </CartContext.Provider>
   );
 };
-
-export const useCart = () => {
-  const ctx = useContext(CartContext);
-  if (!ctx) throw new Error("useCart must be used inside CartProvider");
-  return ctx;
-};
-
-export default CartContext;

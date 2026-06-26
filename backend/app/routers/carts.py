@@ -16,7 +16,7 @@ router = APIRouter(
 user_dependency = Annotated[User, Depends(get_current_user)]
 
 @router.get("", status_code=status.HTTP_200_OK)
-@limiter.limit("5/minute")
+@limiter.limit("10/minute")
 async def get_cart(request: Request,
                    current_user: user_dependency,
                    db: Session = Depends(get_db)):
@@ -32,9 +32,9 @@ async def get_cart(request: Request,
 
 
 @router.post("/products/{product_id}")
-@limiter.limit("5/minute")
+@limiter.limit("30/minute")
 async def add_product(request: Request, 
-                          product_id: int, 
+                          product_id: str, 
                           current_user: user_dependency,
                           db: Session = Depends(get_db)):
     cart = db.query(Cart).filter(Cart.user_id == current_user.id,
@@ -73,9 +73,9 @@ async def add_product(request: Request,
     return cart_product
 
 @router.delete("/products/{product_id}")
-@limiter.limit("5/minute")
+@limiter.limit("30/minute")
 async def remove_product(request: Request, 
-                          product_id: int, 
+                          product_id: str, 
                           current_user: user_dependency,
                           db: Session = Depends(get_db)):
     cart = db.query(Cart).filter(Cart.user_id == current_user.id,

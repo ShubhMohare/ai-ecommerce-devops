@@ -54,7 +54,7 @@ const EMPTY_FORM: CreateForm = {
 };
 
 export default function Admin() {
-  const { fetchWithAuth } = useAuth();
+  const { api } = useAuth();
   const { toast, show } = useToast();
 
   const [tab, setTab] = useState<"create" | "edit">("create");
@@ -81,14 +81,15 @@ export default function Admin() {
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
   useEffect(() => {
-    fetchWithAuth(BASE_URL + "/admin/products")
-      .then((r) => (r.ok ? r.json() : null))
+    api
+      .get(BASE_URL + "/admin/products")
+      .then((r) => (r ? r.data : null))
       .then((d) => {
         if (d) setProducts(d);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [BASE_URL, fetchWithAuth]);
+  }, [BASE_URL, api]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,21 +117,19 @@ export default function Admin() {
 
       const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
-      const res = await fetchWithAuth(BASE_URL + "/admin/products", {
-        method: "POST",
-        body: form,
-      });
+      try {
+        const res = await api.post(BASE_URL + "/admin/products", {
+          method: "POST",
+          body: form,
+        });
 
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        show(err?.detail || "Failed to create product.", "error");
-        return;
+        const created: Product = (await res.data.product) as Product;
+        setProducts((p) => [created, ...p]);
+        setCreateForm(EMPTY_FORM);
+        show("Product created successfully.");
+      } catch (error) {
+        console.log(error);
       }
-
-      const created: Product = await res.json();
-      setProducts((p) => [created, ...p]);
-      setCreateForm(EMPTY_FORM);
-      show("Product created successfully.");
 
       if (createFileRef.current) createFileRef.current.value = "";
       setFile(null);
@@ -151,18 +150,14 @@ export default function Admin() {
 
     const BASE_URL = import.meta.env.VITE_BACKEND_URL;
     try {
-      const res = await fetchWithAuth(
+      const res = await api.get(
         BASE_URL +
           `/products/search?q=${encodeURIComponent(searchQuery)}&limit=20`
       );
-      if (res.ok) {
-        const data = await res.json();
-        setSearchResults(data.products ?? []);
-      } else {
-        show("Search failed.", "error");
-      }
+
+      setSearchResults(res.data.products ?? []);
     } catch {
-      show("Network error.", "error");
+      show("Search failed.", "error");
     } finally {
       setSearching(false);
     }
@@ -207,32 +202,30 @@ export default function Admin() {
 
       const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
-      const res = await fetchWithAuth(
-        BASE_URL + `/admin/products/${selected.id}`,
-        {
+      try {
+        const res = await api.put(BASE_URL + `/admin/products/${selected.id}`, {
           method: "PUT",
           body: form,
-        }
-      );
+        });
 
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        show(err?.detail || "Update failed.", "error");
-        return;
+        const updated: Product = (await res.data.product) as Product;
+        setProducts((arr) =>
+          arr.map((x) => (x.id === updated.id ? updated : x))
+        );
+        setSearchResults((arr) =>
+          arr.map((x) => (x.id === updated.id ? updated : x))
+        );
+        setSelected({ ...updated });
+        setOriginal({ ...updated });
+        show("Product updated.");
+
+        if (editFileRef.current) editFileRef.current.value = "";
+        setFile(null);
+        setPreview(null);
+      } catch (err) {
+        console.log(err);
+        show("Update failed.", "error");
       }
-
-      const updated: Product = await res.json();
-      setProducts((arr) => arr.map((x) => (x.id === updated.id ? updated : x)));
-      setSearchResults((arr) =>
-        arr.map((x) => (x.id === updated.id ? updated : x))
-      );
-      setSelected({ ...updated });
-      setOriginal({ ...updated });
-      show("Product updated.");
-
-      if (editFileRef.current) editFileRef.current.value = "";
-      setFile(null);
-      setPreview(null);
     } catch {
       show("Network error.", "error");
     } finally {
@@ -250,29 +243,23 @@ export default function Admin() {
       form.append("file", file);
 
       const BASE_URL = import.meta.env.VITE_BACKEND_URL;
-      const res = await fetchWithAuth(
+      const res = await api.post(
         BASE_URL + `/admin/products/${productId}/image`,
         {
           method: "POST",
           body: form,
         }
       );
-      if (res.ok) {
-        const updated = await res.json();
-        setProducts((arr) =>
-          arr.map((x) => (x.id === updated.id ? updated : x))
-        );
-        setSearchResults((arr) =>
-          arr.map((x) => (x.id === updated.id ? updated : x))
-        );
-        onDone(updated);
-        show("Image uploaded.");
-      } else {
-        const err = await res.json().catch(() => ({}));
-        show(err?.detail || "Image upload failed.", "error");
-      }
+      const updated = (await res.data.product) as Product;
+      setProducts((arr) => arr.map((x) => (x.id === updated.id ? updated : x)));
+      setSearchResults((arr) =>
+        arr.map((x) => (x.id === updated.id ? updated : x))
+      );
+      onDone(updated);
+      show("Image uploaded.");
     } catch {
-      show("Network error.", "error");
+      show("Image upload failed.", "error");
+      // show("Network error.", "error");
     } finally {
       setUploadingImg(false);
     }
@@ -282,10 +269,12 @@ export default function Admin() {
     if (!window.confirm("Delete this product?")) return;
 
     const BASE_URL = import.meta.env.VITE_BACKEND_URL;
-    const res = await fetchWithAuth(BASE_URL + `/admin/products/${id}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
+
+    try {
+      await api.delete(BASE_URL + `/admin/products/${id}`, {
+        method: "DELETE",
+      });
+
       setProducts((arr) => arr.filter((x) => x.id !== id));
       setSearchResults((arr) => arr.filter((x) => x.id !== id));
       if (selected?.id === id) {
@@ -293,7 +282,8 @@ export default function Admin() {
         setOriginal(null);
       }
       show("Product deleted.");
-    } else {
+    } catch (err) {
+      console.log(err);
       show("Delete failed.", "error");
     }
   };
