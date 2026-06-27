@@ -29,7 +29,6 @@ const Sidebar = () => {
   const navigate = useNavigate();
   const { toggleOpen, items } = useCart();
 
-  // Decode username from JWT payload (no verification needed client-side)
   const { role, username } = (() => {
     if (!accessToken) return { username: null, role: null };
     try {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useFilter } from "./useFilter";
-import { Tally3 } from "lucide-react";
+// import { Tally3 } from "lucide-react";
 import axios from "axios";
 import BookCard from "./BookCard";
 
@@ -19,9 +19,9 @@ const MainContent = () => {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
-  const [filter, setFilter] = useState("all");
+  // const [filter, setFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  // const [dropdownOpen, setDropdownOpen] = useState(false);
   const itemsPerPage = 12;
 
   useEffect(() => {
@@ -34,6 +34,7 @@ const MainContent = () => {
     axios
       .get(url)
       .then((response) => {
+        console.log(url);
         setProducts(response.data.products);
         if (response.data.total !== undefined) setTotal(response.data.total);
       })
@@ -69,16 +70,18 @@ const MainContent = () => {
       );
     }
 
-    switch (filter) {
-      case "expensive":
-        return filteredProducts.sort((a, b) => b.price - a.price);
-      case "cheap":
-        return filteredProducts.sort((a, b) => a.price - b.price);
-      case "popular":
-        return filteredProducts.sort((a, b) => b.rating - a.rating);
-      default:
-        return filteredProducts;
-    }
+    // switch (filter) {
+    //   case "expensive":
+    //     return filteredProducts.sort((a, b) => b.price - a.price);
+    //   case "cheap":
+    //     return filteredProducts.sort((a, b) => a.price - b.price);
+    //   case "popular":
+    //     return filteredProducts.sort((a, b) => b.rating - a.rating);
+    //   default:
+    //     return filteredProducts;
+    // }
+
+    return filteredProducts;
   };
 
   const filteredProducts = getFilteredProducts();
@@ -117,7 +120,7 @@ const MainContent = () => {
   return (
     <section className="ml-10 xl:w-220 lg:w-220 sm:w-160 xs:w-[20rem] p-5">
       <div className="mb-5">
-        <div className="flex flex-col sm:flex-row justify-between items-center">
+        {/* <div className="flex flex-col sm:flex-row justify-between items-center">
           <div className="relative mb-5 mt-5">
             <button
               onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -155,7 +158,7 @@ const MainContent = () => {
               </div>
             )}
           </div>
-        </div>
+        </div> */}
 
         <div className="grid grid-cols-4 sm:grid-cols-3 md:grid-cols-4 gap-5">
           {filteredProducts.map((product, index) => (

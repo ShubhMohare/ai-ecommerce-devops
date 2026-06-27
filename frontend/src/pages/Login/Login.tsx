@@ -4,11 +4,23 @@ import { IoIosEyeOff, IoIosEye } from "react-icons/io";
 import AuthForm from "../../components/AuthForm";
 import axios from "axios";
 import useAuth from "../../contexts/useAuth";
+import { useCart } from "../../contexts/useCart";
 
 type FormValues = {
   username: string;
   password: string;
 };
+
+interface CartProduct {
+  id: string;
+  cart_id: string;
+  product_id: string;
+  quantity: number;
+  unit_price: number;
+  image_url: string;
+  updated_at: string;
+  created_at: string;
+}
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -20,6 +32,7 @@ function Login() {
     username: "",
     password: "",
   });
+  const { addItem } = useCart();
 
   const handleToggle = () => setShowPassword((s) => !s);
   const inputType = showPassword ? "text" : "password";
@@ -48,6 +61,21 @@ function Login() {
       const token = resp.data?.access_token;
       if (token) {
         setAccessToken(token);
+
+        const resp = await axios.get<CartProduct[]>(BASE_URL + "/carts");
+
+        const products = resp.data;
+
+        console.log(products);
+        products.map((product) => {
+          addItem({
+            id: product.id,
+            title: "test",
+            price: product.unit_price,
+            qty: product.quantity,
+          });
+        });
+
         navigate("/");
         return;
       }
