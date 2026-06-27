@@ -64,12 +64,13 @@ function Login() {
 
         const resp = await api.get<CartProduct[]>("/carts");
 
-        const products = resp.data;
+        const cartProducts = resp.data;
 
-        console.log(products);
-        products.map((product) => {
+        console.log(cartProducts);
+        cartProducts.map((product) => {
+          console.log(product.product_id);
           addItem({
-            id: product.id,
+            id: product.product_id,
             title: "test",
             price: product.unit_price,
             qty: product.quantity,

@@ -26,9 +26,9 @@ async def get_cart(request: Request,
     if cart is None:
         return []
         
-    products = db.query(CartProduct).filter(CartProduct.cart_id == cart.id).all()
+    cartProducts = db.query(CartProduct).filter(CartProduct.cart_id == cart.id).all()
     
-    return products
+    return cartProducts
 
 
 @router.post("/products/{product_id}")
@@ -56,8 +56,8 @@ async def add_product(request: Request,
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
         
         cart_product = CartProduct(
+            product_id,
             cart_id = cart.id,
-            product_id = product_id,
             unit_price = product.price
         )
         
@@ -82,11 +82,13 @@ async def remove_product(request: Request,
                                  Cart.status == CartStatus.active).first()
     
     if cart is None:
+        print("Cart Not Found. Creating a new Cart for user...")
         cart = Cart(user_id = current_user.id)
         db.add(cart)
         db.commit()
         db.refresh(cart)
     
+    print(product_id)
     cart_product = db.query(CartProduct).filter(CartProduct.cart_id == cart.id,
                                                 CartProduct.product_id == product_id).first()
     
