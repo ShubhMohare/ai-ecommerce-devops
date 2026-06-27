@@ -37,7 +37,7 @@ function Login() {
   const handleToggle = () => setShowPassword((s) => !s);
   const inputType = showPassword ? "text" : "password";
 
-  const { setAccessToken } = useAuth();
+  const { setAccessToken, api } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const handleForm = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -62,7 +62,7 @@ function Login() {
       if (token) {
         setAccessToken(token);
 
-        const resp = await axios.get<CartProduct[]>(BASE_URL + "/carts");
+        const resp = await api.get<CartProduct[]>("/carts");
 
         const products = resp.data;
 
