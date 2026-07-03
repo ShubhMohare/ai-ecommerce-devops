@@ -6,8 +6,9 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useCallback,
 } from "react";
-import { useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import type { AxiosInstance } from "axios";
 
@@ -21,6 +22,7 @@ type AuthContextType = {
   api: AxiosInstance;
   setAccessToken: (t: string | null) => void;
   setUser: (u: User) => void;
+  restoreFromToken: (token: string) => Promise<void>;
   logout: () => void;
 };
 
@@ -30,19 +32,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [user, setUser] = useState<User>(null);
   const [isRestoring, setIsRestoring] = useState(true);
+  const didRestoreRef = useRef(false);
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
-  const api = useMemo(
-    () =>
-      axios.create({
-        baseURL: BASE_URL,
-        withCredentials: true,
-      }),
-    [BASE_URL]
-  );
+  const api = useMemo(() => {
+    const explicitBase = BASE_URL
+      ? BASE_URL
+      : import.meta.env.DEV
+        ? ""
+        : BASE_URL;
+    return axios.create({
+      baseURL: explicitBase,
+      withCredentials: true,
+    });
+  }, [BASE_URL]);
 
   useEffect(() => {
+    if (didRestoreRef.current) return;
+    didRestoreRef.current = true;
     api
       .post("/auth/refresh")
       .then((res) => {
@@ -59,6 +67,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       .finally(() => setIsRestoring(false));
   }, [api]);
 
+  const navigate = useNavigate();
+
   const logout = useCallback(() => {
     try {
       api.post("/auth/logout").catch(() => void 0);
@@ -67,7 +77,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
     setAccessToken(null);
     setUser(null);
-    window.location.href = "/login";
+    navigate("/login");
   }, [api]);
 
   const isRefreshingRef = useRef(false);
@@ -149,6 +159,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     };
   }, [accessToken, api, logout]);
 
+  const restoreFromToken = useCallback(
+    async (token: string) => {
+      setAccessToken(token);
+      try {
+        const me = await api.get("/auth/me", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setUser(me.data);
+      } catch (e) {
+        setUser(null);
+        throw e;
+      }
+    },
+    [api]
+  );
+
   const value: AuthContextType = {
     accessToken,
     user,
@@ -157,6 +183,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     api,
     setAccessToken,
     setUser,
+    restoreFromToken,
     logout,
   };
 

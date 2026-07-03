@@ -33,7 +33,11 @@ app.include_router(admin.router)
 app.include_router(products.router)
 app.include_router(carts.router)
 
-origins = os.getenv("ALLOWED_ORIGINS", "")
+raw_origins = os.getenv("ALLOWED_ORIGINS", "")
+if raw_origins:
+    origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
+else:
+    origins = [os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")]
 
 app.add_middleware(
     CORSMiddleware,

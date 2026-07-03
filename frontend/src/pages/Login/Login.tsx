@@ -26,6 +26,7 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const from = location.state?.from?.pathname || "/";
   const registered = Boolean(location.state && location.state.registered);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [values, setValues] = useState<FormValues>({
@@ -37,7 +38,7 @@ function Login() {
   const handleToggle = () => setShowPassword((s) => !s);
   const inputType = showPassword ? "text" : "password";
 
-  const { setAccessToken, api, setUser } = useAuth();
+  const { restoreFromToken, api } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const handleForm = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -45,25 +46,21 @@ function Login() {
     setIsSubmitting(true);
 
     try {
-      const BASE_URL = import.meta.env.VITE_BACKEND_URL;
-      const resp = await axios.post(
-        BASE_URL + "/auth/token",
+      const resp = await api.post(
+        "/auth/token",
         new URLSearchParams({
           username: values.username,
           password: values.password,
         }),
         {
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          withCredentials: true,
         }
       );
 
       const token = resp.data?.access_token;
       if (token) {
-        setAccessToken(token);
         try {
-          const me = await api.get("/auth/me");
-          setUser(me.data);
+          await restoreFromToken(token);
         } catch (e) {
           console.log(e);
         }
@@ -83,7 +80,7 @@ function Login() {
           });
         });
 
-        navigate("/");
+        navigate(from, { replace: true });
         return;
       }
       setServerError("Login failed: unexpected response");
@@ -99,7 +96,8 @@ function Login() {
         setServerError("An unexpected error occurred. Please try again.");
       }
     } finally {
-      setTimeout(() => setIsSubmitting(false), 600);
+      setIsSubmitting(false);
+      console.log("Login: setIsSubmitting(false) in finally");
     }
   };
 

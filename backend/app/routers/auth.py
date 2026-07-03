@@ -24,7 +24,13 @@ if not SECRET_KEY:
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 REFRESH_EXPIRE_DAYS = int(os.getenv("REFRESH_EXPIRE_DAYS", "30"))
 
-COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").lower() in ("1", "true", "yes")
+env_cookie_secure = os.getenv("COOKIE_SECURE", None)
+if env_cookie_secure is None:
+    is_production = os.getenv("ENV", "development").lower() == "production"
+    COOKIE_SECURE = is_production
+else:
+    COOKIE_SECURE = env_cookie_secure.lower() in ("1", "true", "yes")
+
 COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax")
 
 bcrypt_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
