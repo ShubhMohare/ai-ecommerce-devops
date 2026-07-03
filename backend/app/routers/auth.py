@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import os
 import secrets
-from typing import Annotated
+from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -19,8 +19,13 @@ from ..extensions import limiter
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 SECRET_KEY = os.getenv("SECRET_KEY", "")
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY environment variable must be set")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 REFRESH_EXPIRE_DAYS = int(os.getenv("REFRESH_EXPIRE_DAYS", "30"))
+
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").lower() in ("1", "true", "yes")
+COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax")
 
 bcrypt_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_bearer = OAuth2PasswordBearer(tokenUrl="/auth/token")
@@ -29,6 +34,10 @@ oauth2_bearer = OAuth2PasswordBearer(tokenUrl="/auth/token")
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+
+class TokenWithUser(Token):
+    user: Optional[UserResponse] = None
 
 
 db_dependency = Annotated[Session, Depends(get_db)]
@@ -72,8 +81,9 @@ def issue_refresh_token(user: User, db: Session, response: Response) -> None:
         key="refresh_token",
         value=raw_token,
         httponly=True,
-        secure=True,
-        samesite="lax",
+        secure=COOKIE_SECURE,
+        samesite=COOKIE_SAMESITE,
+        path="/",
         max_age=REFRESH_EXPIRE_DAYS * 24 * 3600,
     )
 
@@ -132,8 +142,8 @@ async def login_for_access_token(request: Request, form_data: Annotated[OAuth2Pa
     return {"access_token": access, "token_type": "bearer"}
 
 
-@router.post("/refresh", response_model=Token)
-@limiter.limit("10/minute")
+@router.post("/refresh", response_model=TokenWithUser)
+@limiter.limit("100/minute")
 async def refresh_token(request: Request, db: db_dependency, response: Response):
     raw_token = request.cookies.get("refresh_token")
     if not raw_token:
@@ -141,13 +151,21 @@ async def refresh_token(request: Request, db: db_dependency, response: Response)
 
     token_hash = _hash_token(raw_token)
     db_token = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
+    if db_token is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
 
-    if (
-        db_token is None
-        or db_token.revoked
-        or db_token.expires_at < datetime.now(timezone.utc)
-    ):
+    if db_token.revoked:
+        try:
+            if db_token.user_id:
+                db.query(RefreshToken).filter(RefreshToken.user_id == db_token.user_id).update({"revoked": True})
+                db.commit()
+        except Exception:
+            db.rollback()
+        response.delete_cookie("refresh_token")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token")
+
+    if db_token.expires_at < datetime.now(timezone.utc):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Expired refresh token")
 
     user = db.query(User).filter(User.id == db_token.user_id).first()
     if user is None or not user.is_active:
@@ -158,7 +176,7 @@ async def refresh_token(request: Request, db: db_dependency, response: Response)
 
     new_access = create_access_token(user.username, user.id, user.role, timedelta(minutes=20))
     issue_refresh_token(user, db, response)
-    return {"access_token": new_access, "token_type": "bearer"}
+    return {"access_token": new_access, "token_type": "bearer", "user": user}
 
 
 @router.post("/logout")

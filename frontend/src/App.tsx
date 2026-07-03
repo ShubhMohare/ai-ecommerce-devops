@@ -9,6 +9,8 @@ import { AuthProvider } from "./contexts/authContext";
 import { CartProvider } from "./contexts/CartProvider";
 import CartPanel from "./components/CartPanel";
 import useAuth from "./contexts/useAuth";
+import RequireAdmin from "./components/RequireAdmin";
+import GuestOnly from "./components/GuestOnly";
 
 function MainLayout({ children }: { children: React.ReactNode }) {
   const { isRestoring } = useAuth();
@@ -39,9 +41,9 @@ function App() {
           <MainLayout>
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/admin" element={<Admin />} />
+              <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
+              <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
+              <Route path="/admin" element={<RequireAdmin><Admin /></RequireAdmin>} />
               <Route path="/product/:id" element={<ProductDetail />} />
             </Routes>
             <CartPanel />

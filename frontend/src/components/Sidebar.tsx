@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useFilter } from "./useFilter";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import useAuth from "../contexts/useAuth";
 import axios from "axios";
 import { useCart } from "../contexts/useCart";
@@ -25,20 +25,15 @@ const Sidebar = () => {
     setMaxPrice,
   } = useFilter();
 
-  const { accessToken, setAccessToken } = useAuth();
-  const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const { toggleOpen, items } = useCart();
 
   const { role, username } = (() => {
-    if (!accessToken) return { username: null, role: null };
-    try {
-      const payload = accessToken.split(".")[1];
-      const padded = payload + "=".repeat((4 - (payload.length % 4)) % 4);
-      const parsed = JSON.parse(atob(padded));
-      return { username: parsed.sub as string, role: parsed.role as string };
-    } catch {
-      return { username: null, role: null };
-    }
+    if (!user) return { username: null, role: null };
+    return {
+      username: (user as Record<string, unknown>).username as string | null,
+      role: (user as Record<string, unknown>).role as string | null,
+    };
   })();
 
   const handleLogout = async () => {
@@ -48,8 +43,7 @@ const Sidebar = () => {
         withCredentials: true,
       });
     } finally {
-      setAccessToken(null);
-      navigate("/login");
+      logout();
     }
   };
 

@@ -1,6 +1,7 @@
 import { useCart } from "../contexts/useCart";
 import useAuth from "../contexts/useAuth";
 import axios from "axios";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const AddToCartButton = ({
   id,
@@ -12,11 +13,18 @@ const AddToCartButton = ({
   price: number;
 }) => {
   const { addItem } = useCart();
-  const { api } = useAuth();
+  const { api, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   return (
     <button
       onClick={async () => {
+        if (!isAuthenticated) {
+          navigate("/login", { state: { from: location } });
+          return;
+        }
+
         try {
           await api.post(`/carts/products/${id}`);
 

@@ -37,7 +37,7 @@ function Login() {
   const handleToggle = () => setShowPassword((s) => !s);
   const inputType = showPassword ? "text" : "password";
 
-  const { setAccessToken, api } = useAuth();
+  const { setAccessToken, api, setUser } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const handleForm = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -61,6 +61,12 @@ function Login() {
       const token = resp.data?.access_token;
       if (token) {
         setAccessToken(token);
+        try {
+          const me = await api.get("/auth/me");
+          setUser(me.data);
+        } catch (e) {
+          console.log(e);
+        }
 
         const resp = await api.get<CartProduct[]>("/carts");
 

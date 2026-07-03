@@ -56,9 +56,9 @@ async def add_product(request: Request,
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
         
         cart_product = CartProduct(
-            product_id,
-            cart_id = cart.id,
-            unit_price = product.price
+            product_id=product_id,
+            cart_id=cart.id,
+            unit_price=product.price,
         )
         
         db.add(cart_product)

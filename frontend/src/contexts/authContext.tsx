@@ -1,17 +1,34 @@
-import React, { createContext, useEffect, useMemo, useState } from "react";
+/* eslint-disable react-refresh/only-export-components */
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useCallback } from "react";
 import axios from "axios";
+import type { AxiosInstance } from "axios";
+
+type User = Record<string, unknown> | null;
 
 type AuthContextType = {
   accessToken: string | null;
-  setAccessToken: (t: string | null) => void;
-  api: ReturnType<typeof axios.create>;
+  user: User;
+  isAuthenticated: boolean;
   isRestoring: boolean;
+  api: AxiosInstance;
+  setAccessToken: (t: string | null) => void;
+  setUser: (u: User) => void;
+  logout: () => void;
 };
 
 const authContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [user, setUser] = useState<User>(null);
   const [isRestoring, setIsRestoring] = useState(true);
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
@@ -29,41 +46,97 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     api
       .post("/auth/refresh")
       .then((res) => {
-        if (res.data?.access_token) setAccessToken(res.data.access_token);
+        const token = res.data?.access_token ?? null;
+        const remoteUser = res.data?.user ?? null;
+        console.log(res.data);
+        if (token) setAccessToken(token);
+        if (remoteUser) setUser(remoteUser);
       })
-      .catch(() => {})
+      .catch(() => {
+        setAccessToken(null);
+        setUser(null);
+      })
       .finally(() => setIsRestoring(false));
-  }, [BASE_URL, api]);
+  }, [api]);
+
+  const logout = useCallback(() => {
+    try {
+      api.post("/auth/logout").catch(() => void 0);
+    } catch (e) {
+      void e;
+    }
+    setAccessToken(null);
+    setUser(null);
+    window.location.href = "/login";
+  }, [api]);
+
+  const isRefreshingRef = useRef(false);
+  const failedQueueRef = useRef<
+    Array<{
+      resolve: (value?: unknown) => void;
+      reject: (reason?: unknown) => void;
+    }>
+  >([]);
+
+  const processQueue = (error: unknown, token: string | null = null) => {
+    failedQueueRef.current.forEach((p) => {
+      if (error) p.reject(error);
+      else p.resolve(token);
+    });
+    failedQueueRef.current = [];
+  };
 
   useEffect(() => {
     const reqInterceptor = api.interceptors.request.use((config) => {
       if (accessToken) {
         config.headers = config.headers ?? {};
-        config.headers.Authorization = `Bearer ${accessToken}`;
+        (config.headers as Record<string, string | undefined>).Authorization =
+          `Bearer ${accessToken}`;
       }
       return config;
     });
 
     const resInterceptor = api.interceptors.response.use(
       (res) => res,
-      async (error) => {
+      (error) => {
         const originalRequest = error.config;
+        if (!originalRequest) return Promise.reject(error);
 
         if (error.response?.status === 401 && !originalRequest._retry) {
-          originalRequest._retry = true;
-
-          try {
-            const refreshRes = await api.post("/auth/refresh");
-            const newToken = refreshRes.data?.access_token ?? null;
-
-            setAccessToken(newToken);
-            originalRequest.headers = originalRequest.headers ?? {};
-            originalRequest.headers.Authorization = `Bearer ${newToken}`;
-
-            return api(originalRequest);
-          } catch {
-            setAccessToken(null);
+          if (isRefreshingRef.current) {
+            return new Promise((resolve, reject) => {
+              failedQueueRef.current.push({ resolve, reject });
+            }).then((token) => {
+              originalRequest.headers = originalRequest.headers ?? {};
+              originalRequest.headers.Authorization = `Bearer ${token}`;
+              return api(originalRequest);
+            });
           }
+
+          originalRequest._retry = true;
+          isRefreshingRef.current = true;
+
+          return new Promise((resolve, reject) => {
+            (async () => {
+              try {
+                const refreshRes = await api.post("/auth/refresh");
+                const newToken = refreshRes.data?.access_token ?? null;
+                const remoteUser = refreshRes.data?.user ?? null;
+                setAccessToken(newToken);
+                setUser(remoteUser);
+                processQueue(null, newToken);
+                originalRequest.headers = originalRequest.headers ?? {};
+                originalRequest.headers.Authorization = `Bearer ${newToken}`;
+                resolve(api(originalRequest));
+              } catch (err) {
+                processQueue(err, null);
+                logout();
+                reject(err);
+              } finally {
+                isRefreshingRef.current = false;
+              }
+            })();
+          });
         }
 
         return Promise.reject(error);
@@ -74,15 +147,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       api.interceptors.request.eject(reqInterceptor);
       api.interceptors.response.eject(resInterceptor);
     };
-  }, [accessToken, api]);
+  }, [accessToken, api, logout]);
 
-  return (
-    <authContext.Provider
-      value={{ accessToken, setAccessToken, api, isRestoring }}
-    >
-      {children}
-    </authContext.Provider>
-  );
+  const value: AuthContextType = {
+    accessToken,
+    user,
+    isAuthenticated: !!accessToken,
+    isRestoring,
+    api,
+    setAccessToken,
+    setUser,
+    logout,
+  };
+
+  return <authContext.Provider value={value}>{children}</authContext.Provider>;
+};
+
+export const useAuth = () => {
+  const ctx = useContext(authContext);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
 };
 
 export { authContext as AuthContext };
