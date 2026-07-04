@@ -85,7 +85,7 @@ export default function Admin() {
       .get(BASE_URL + "/admin/products")
       .then((r) => (r ? r.data : null))
       .then((d) => {
-        if (d) setProducts(d);
+        if (d && Array.isArray(d)) setProducts(d.filter(Boolean));
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -118,13 +118,11 @@ export default function Admin() {
       const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
       try {
-        const res = await api.post(BASE_URL + "/admin/products", {
-          method: "POST",
-          body: form,
-        });
+        const res = await api.post(BASE_URL + "/admin/products", form);
 
-        const created: Product = (await res.data.product) as Product;
-        setProducts((p) => [created, ...p]);
+        const created: Product | undefined = (res.data &&
+          (res.data.product ?? res.data)) as Product | undefined;
+        if (created) setProducts((p) => [created, ...p.filter(Boolean)]);
         setCreateForm(EMPTY_FORM);
         show("Product created successfully.");
       } catch (error) {
@@ -155,7 +153,11 @@ export default function Admin() {
           `/products/search?q=${encodeURIComponent(searchQuery)}&limit=20`
       );
 
-      setSearchResults(res.data.products ?? []);
+      setSearchResults(
+        Array.isArray(res.data.products)
+          ? res.data.products.filter(Boolean)
+          : []
+      );
     } catch {
       show("Search failed.", "error");
     } finally {
@@ -203,20 +205,25 @@ export default function Admin() {
       const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
       try {
-        const res = await api.put(BASE_URL + `/admin/products/${selected.id}`, {
-          method: "PUT",
-          body: form,
-        });
+        const res = await api.put(
+          BASE_URL + `/admin/products/${selected.id}`,
+          form
+        );
 
-        const updated: Product = (await res.data.product) as Product;
-        setProducts((arr) =>
-          arr.map((x) => (x.id === updated.id ? updated : x))
-        );
-        setSearchResults((arr) =>
-          arr.map((x) => (x.id === updated.id ? updated : x))
-        );
-        setSelected({ ...updated });
-        setOriginal({ ...updated });
+        const updated: Product | undefined = (res.data &&
+          (res.data.product ?? res.data)) as Product | undefined;
+        if (!updated) {
+          show("Update failed.", "error");
+        } else {
+          setProducts((arr) =>
+            arr.map((x) => (x && x.id === updated.id ? updated : x))
+          );
+          setSearchResults((arr) =>
+            arr.map((x) => (x && x.id === updated.id ? updated : x))
+          );
+          setSelected({ ...updated });
+          setOriginal({ ...updated });
+        }
         show("Product updated.");
 
         if (editFileRef.current) editFileRef.current.value = "";
@@ -245,21 +252,24 @@ export default function Admin() {
       const BASE_URL = import.meta.env.VITE_BACKEND_URL;
       const res = await api.post(
         BASE_URL + `/admin/products/${productId}/image`,
-        {
-          method: "POST",
-          body: form,
-        }
+        form
       );
-      const updated = (await res.data.product) as Product;
-      setProducts((arr) => arr.map((x) => (x.id === updated.id ? updated : x)));
-      setSearchResults((arr) =>
-        arr.map((x) => (x.id === updated.id ? updated : x))
-      );
-      onDone(updated);
-      show("Image uploaded.");
+      const updated: Product | undefined = (res.data &&
+        (res.data.product ?? res.data)) as Product | undefined;
+      if (updated) {
+        setProducts((arr) =>
+          arr.map((x) => (x && x.id === updated.id ? updated : x))
+        );
+        setSearchResults((arr) =>
+          arr.map((x) => (x && x.id === updated.id ? updated : x))
+        );
+        onDone(updated);
+        show("Image uploaded.");
+      } else {
+        show("Image upload failed.", "error");
+      }
     } catch {
       show("Image upload failed.", "error");
-      // show("Network error.", "error");
     } finally {
       setUploadingImg(false);
     }
@@ -271,12 +281,10 @@ export default function Admin() {
     const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
     try {
-      await api.delete(BASE_URL + `/admin/products/${id}`, {
-        method: "DELETE",
-      });
+      await api.delete(BASE_URL + `/admin/products/${id}`);
 
-      setProducts((arr) => arr.filter((x) => x.id !== id));
-      setSearchResults((arr) => arr.filter((x) => x.id !== id));
+      setProducts((arr) => arr.filter((x) => x && x.id !== id));
+      setSearchResults((arr) => arr.filter((x) => x && x.id !== id));
       if (selected?.id === id) {
         setSelected(null);
         setOriginal(null);
@@ -284,7 +292,9 @@ export default function Admin() {
       show("Product deleted.");
     } catch (err) {
       console.log(err);
-      show("Delete failed.", "error");
+      const axiosErr = err as { response?: { data?: { detail?: string } } };
+      const msg = axiosErr?.response?.data?.detail ?? "Delete failed.";
+      show(msg, "error");
     }
   };
 

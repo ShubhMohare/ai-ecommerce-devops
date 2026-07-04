@@ -12,8 +12,8 @@ router = APIRouter(prefix="/products", tags=["products"])
 @router.get("", response_model=ProductsPage)
 @limiter.limit("100/minute")
 async def read_products(request: Request, limit: int = 12, skip: int = 0, db: Session = Depends(get_db), image_service: ImageService = Depends(get_image_service)):
-    total = db.query(Product).count()
-    prods = db.query(Product).offset(skip).limit(limit).all()
+    total = db.query(Product).filter(Product.is_active == True).count()
+    prods = db.query(Product).filter(Product.is_active == True).offset(skip).limit(limit).all()
     return {
         "products": [
             ProductResponse(
@@ -41,6 +41,7 @@ async def search_products(request: Request, q: str = "", limit: int = 20, skip: 
     if q:
         query = query.filter(Product.title.ilike(f"%{q}%"))
         
+    query = query.filter(Product.is_active == True)
     total = query.count()
     prods = query.offset(skip).limit(limit).all()
     
@@ -65,8 +66,8 @@ async def search_products(request: Request, q: str = "", limit: int = 20, skip: 
 @router.get("/{product_id}", response_model=dict)
 @limiter.limit("100/minute")
 async def read_product(request: Request, product_id: str, db: Session = Depends(get_db),  image_service: ImageService=Depends(get_image_service)):
-    product = db.query(Product).filter(Product.id == product_id).first()
-    if not product or not product.img_key: 
+    product = db.query(Product).filter(Product.id == product_id, Product.is_active == True).first()
+    if not product or not product.img_key:
         raise HTTPException(status_code=404, detail="Product not found")
     
     url = image_service.get_image_url(product.img_key)

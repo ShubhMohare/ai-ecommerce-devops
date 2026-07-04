@@ -1,6 +1,6 @@
 import uuid
 from ..database import Base
-from sqlalchemy import Column, DateTime, String, Boolean, Numeric, ForeignKey, func
+from sqlalchemy import Column, DateTime, String, Boolean, Numeric, ForeignKey, func, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
@@ -13,6 +13,7 @@ class Product(Base):
     price = Column(Numeric(10, 2), nullable=False)
     rating = Column(Numeric(3, 2), nullable=False)
     img_key = Column(String(length=512), nullable=True, index=True) 
+    is_active = Column(Boolean(), nullable=False, server_default=text('true'))
     updated_at = Column(
         DateTime(timezone=True),
         server_default=func.now(),

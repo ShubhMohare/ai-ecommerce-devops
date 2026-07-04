@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models.product import Product
 from ..schemas.products import CreateProductRequest, UpdateProductRequest, ProductResponse
+from ..models.cart_product import CartProduct
+from ..models.order_product import OrderProduct
 from typing import List, Optional
 from ..extensions import limiter
 
@@ -165,8 +167,21 @@ async def delete_product(request: Request,
     if getattr(product, "img_key", None):
         await image_service.delete_image(product.img_key)
 
-    db.delete(product)
-    db.commit()
+    # Soft-delete: mark product inactive so order history remains intact
+    try:
+        # remove any pending cart entries referencing this product
+        try:
+            db.query(CartProduct).filter(CartProduct.product_id == product.id).delete(synchronize_session=False)
+            db.commit()
+        except Exception:
+            db.rollback()
+
+        product.is_active = False
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Failed to deactivate product")
+
     return {"msg": "deleted"}
 
 @router.post("/products/{product_id}/image", response_model=ProductResponse)
