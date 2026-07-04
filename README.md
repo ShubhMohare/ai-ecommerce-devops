@@ -52,32 +52,8 @@ Open the frontend at http://localhost:5173 and the API docs at http://localhost:
 
 Note: When using Docker Compose the compose file already configures sensible defaults for local development.
 
-## Running locally without Docker
-
-- Backend: activate the Python virtualenv in `backend/.venv` and install dependencies from `pyproject.toml`. Run with:
-
-```bash
-cd backend
-source .venv/bin/activate
-uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-- Frontend:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
 ## Admin & data
 
 - Needs to create an "admin" user inside postgres after `docker compose up` manually with role `admin`.
 - The admin UI is in the frontend under the Admin page. Use the admin to create and edit products and categories.
 - After creating or updating products/categories via the Admin UI, the frontend broadcasts a `categories-updated` CustomEvent so the Sidebar refreshes immediately.
-
-## Testing payments
-
-- Configure your Stripe keys in the backend environment (`STRIPE_SECRET_KEY` and `STRIPE_PUBLISHABLE_KEY`).
-- Set `VITE_SUCCESS_URL` and `VITE_CANCEL_URL` in the frontend to where Stripe should redirect after checkout.
-- For local webhook testing use the Stripe CLI or your preferred tunneling solution.
