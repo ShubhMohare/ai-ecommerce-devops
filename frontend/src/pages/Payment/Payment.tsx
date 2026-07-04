@@ -5,6 +5,9 @@ import useAuth from "../../contexts/useAuth";
 export default function Payment() {
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get("session_id");
+  const canceled = searchParams.get("canceled");
+  const effectiveSessionId =
+    sessionId && sessionId.includes("{CHECKOUT_SESSION_ID}") ? null : sessionId;
   const { api } = useAuth();
   const [status, setStatus] = useState<string | null>(null);
   const [items, setItems] = useState<
@@ -20,12 +23,12 @@ export default function Payment() {
   const [orderCurrency, setOrderCurrency] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!sessionId) return;
+    if (!effectiveSessionId) return;
     let mounted = true;
     let tries = 0;
     const fetchStatus = async () => {
       try {
-        const resp = await api.get(`/payment/session/${sessionId}`);
+        const resp = await api.get(`/payment/session/${effectiveSessionId}`);
         if (!mounted) return;
         setStatus(resp.data.payment_status ?? "unknown");
         setItems(resp.data.items || []);
@@ -46,12 +49,15 @@ export default function Payment() {
     return () => {
       mounted = false;
     };
-  }, [sessionId, api]);
+  }, [effectiveSessionId, api]);
 
   return (
     <div className="p-8">
       <h2 className="text-2xl font-semibold mb-4">Payment result</h2>
-      {!sessionId && <div>No session id provided.</div>}
+      {!sessionId && canceled && (
+        <div>Payment was cancelled. You can retry checkout from your cart.</div>
+      )}
+      {!sessionId && !canceled && <div>No session id provided.</div>}
       {sessionId && (
         <div>
           <div>Session: {sessionId}</div>
