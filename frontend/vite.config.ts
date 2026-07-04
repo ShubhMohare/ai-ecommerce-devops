@@ -6,12 +6,22 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    port: 3000,
+    host: true,
+    port: Number(process.env.VITE_PORT) || 5173,
     proxy: {
       "/auth": {
         target: process.env.VITE_BACKEND_URL || "http://backend:8000",
         changeOrigin: true,
         secure: false,
+        bypass: (req) => {
+          if (
+            req.headers &&
+            req.headers.accept &&
+            req.headers.accept.includes("text/html")
+          ) {
+            return "/index.html";
+          }
+        },
       },
       "/admin": {
         target: process.env.VITE_BACKEND_URL || "http://backend:8000",
@@ -27,6 +37,20 @@ export default defineConfig({
         target: process.env.VITE_BACKEND_URL || "http://backend:8000",
         changeOrigin: true,
         secure: false,
+      },
+      "/payment": {
+        target: process.env.VITE_BACKEND_URL || "http://backend:8000",
+        changeOrigin: true,
+        secure: false,
+        bypass: (req) => {
+          if (
+            req.headers &&
+            req.headers.accept &&
+            req.headers.accept.includes("text/html")
+          ) {
+            return "/index.html";
+          }
+        },
       },
     },
   },

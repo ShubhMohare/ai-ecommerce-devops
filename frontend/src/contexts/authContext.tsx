@@ -78,7 +78,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setAccessToken(null);
     setUser(null);
     navigate("/login");
-  }, [api]);
+  }, [api, navigate]);
 
   const isRefreshingRef = useRef(false);
   const failedQueueRef = useRef<

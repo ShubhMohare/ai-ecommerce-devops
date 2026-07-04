@@ -5,6 +5,7 @@ import Home from "./pages/Home/Home";
 import Register from "./pages/Register/Register";
 import Login from "./pages/Login/Login";
 import Admin from "./pages/Admin/Admin";
+import Payment from "./pages/Payment/Payment";
 import { AuthProvider } from "./contexts/authContext";
 import { CartProvider } from "./contexts/CartProvider";
 import CartPanel from "./components/CartPanel";
@@ -45,6 +46,7 @@ function App() {
               <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
               <Route path="/admin" element={<RequireAdmin><Admin /></RequireAdmin>} />
               <Route path="/product/:id" element={<ProductDetail />} />
+              <Route path="/payment" element={<Payment />} />
             </Routes>
             <CartPanel />
           </MainLayout>

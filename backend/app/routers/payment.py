@@ -1,14 +1,23 @@
 from dotenv import load_dotenv
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request, status, Depends
 import os
 from httpx import request
 from pydantic import BaseModel
 import stripe
+from decimal import Decimal
+from sqlalchemy.orm import Session
 from ..extensions import limiter
+from ..database.db import get_db
+from ..routers.auth import get_current_user
+from ..models.user import User
+from ..models.order import Order
+from ..models.order_product import OrderProduct
+from ..models.product import Product
+from fastapi import Header, Response
 
 router = APIRouter(
     prefix="/payment",
-    tags=["payment"]
+    tags=["payment"],
 )
 
 load_dotenv()
@@ -16,6 +25,7 @@ load_dotenv()
 stripe.api_key = os.environ.get("STRIPE_API_KEY")
 
 class CartItem(BaseModel):
+    product_id: str
     name: str
     amount: float
     quantity: int
@@ -27,32 +37,175 @@ class CreateCheckoutRequest(BaseModel):
 
 @router.post("/checkout", status_code=status.HTTP_200_OK)
 @limiter.limit("5/minute")
-async def create_checkout(request: Request, payload: CreateCheckoutRequest):
-    
+async def create_checkout(
+    request: Request,
+    payload: CreateCheckoutRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+
     itemsToBuy = []
+    total = Decimal("0.00")
+
     for it in payload.items:
-        
         cents = int(round(it.amount * 100))
-        if cents < 50: 
+        if cents < 50:
             raise HTTPException(400, "amount too small")
-        
+
         itemsToBuy.append({
             "price_data": {
                 "currency": "usd",
                 "unit_amount": cents,
-                "product_data": {"name": it.name}
+                "product_data": {"name": it.name},
             },
-            "quantity": it.quantity
+            "quantity": it.quantity,
         })
-        
-    session = stripe.checkout.Session.create(
-        payment_method_types=["card"],
-        mode="payment",
-        line_items=itemsToBuy,
-        success_url=payload.success_url,
-        cancel_url=payload.cancel_url,
-    )
-    
-    return {"url": session.url}
+
+        total += Decimal(str(it.amount)) * int(it.quantity)
+
+    try:
+        order = Order(user_id=current_user.id, total_amount=total, currency="USD")
+        db.add(order)
+        db.flush()
+
+        for it in payload.items:
+            prod = db.query(Product).filter(Product.id == it.product_id).first()
+            if not prod:
+                db.rollback()
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Product {it.product_id} not found")
+
+            unit = Decimal(str(it.amount))
+            subtotal = unit * int(it.quantity)
+
+            op = OrderProduct(
+                order_id=order.id,
+                product_id=prod.id,
+                quantity=int(it.quantity),
+                unit_price=unit,
+                subtotal=subtotal,
+            )
+            db.add(op)
+
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise
+
+    try:
+        success_url = payload.success_url or ""
+        if "{CHECKOUT_SESSION_ID}" not in success_url:
+            sep = "&" if "?" in success_url else "?"
+            success_url = f"{success_url}{sep}session_id={{CHECKOUT_SESSION_ID}}"
+
+        session = stripe.checkout.Session.create(
+            payment_method_types=["card"],
+            mode="payment",
+            line_items=itemsToBuy,
+            success_url=success_url,
+            cancel_url=payload.cancel_url,
+            metadata={"order_id": str(order.id)},
+        )
+
+        order.stripe_checkout_session_id = session.id
+        db.add(order)
+        db.commit()
+
+        return {"url": session.url}
+    except Exception as e:
+        try:
+            order.status = "failed"
+            db.add(order)
+            db.commit()
+        except Exception:
+            db.rollback()
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Failed to create Stripe session")
+
+
+def _metadata_get(obj, key):
+    if obj is None:
+        return None
+    try:
+        return obj.get(key)
+    except Exception:
+        pass
+    try:
+        return obj[key]
+    except Exception:
+        pass
+    try:
+        return dict(obj).get(key)
+    except Exception:
+        return None
+
+
+@router.get("/session/{session_id}")
+async def get_session_status(session_id: str, db: Session = Depends(get_db)):
+    try:
+        sess = stripe.checkout.Session.retrieve(session_id, expand=["payment_intent"])
+    except Exception:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Session not found")
+
+    order_id = _metadata_get(getattr(sess, "metadata", None), "order_id")
+    order = None
+    items = []
+    if order_id:
+        order = db.query(Order).filter(Order.id == order_id).first()
+        if order:
+            ops = db.query(OrderProduct).filter(OrderProduct.order_id == order.id).all()
+            for op in ops:
+                # load product info if present
+                product = db.query(Product).filter(Product.id == op.product_id).first()
+                items.append(
+                    {
+                        "product_id": op.product_id,
+                        "product_name": product.title if product else None,
+                        "quantity": op.quantity,
+                        "unit_price": float(op.unit_price),
+                        "subtotal": float(op.subtotal),
+                    }
+                )
+
+    return {
+        "session_id": session_id,
+        "payment_status": getattr(sess, "payment_status", None),
+        "payment_intent": getattr(sess, "payment_intent", None),
+        "order_id": str(order.id) if order else None,
+        "order_status": order.status if order else None,
+        "order_total": float(order.total_amount) if order else None,
+        "order_currency": order.currency if order else None,
+        "items": items,
+    }
+
+
+@router.post("/webhook")
+async def stripe_webhook(request: Request, response: Response, db: Session = Depends(get_db), stripe_signature: str | None = Header(None)):
+    payload = await request.body()
+    webhook_secret = os.environ.get("STRIPE_WEBHOOK_SECRET")
+    event = None
+    try:
+        if webhook_secret:
+            event = stripe.Webhook.construct_event(payload, stripe_signature, webhook_secret)
+        else:
+            event = stripe.Event.construct_from(stripe.util.json.loads(payload), stripe.api_key)
+    except Exception as e:
+        return Response(status_code=400, content=str(e))
+
+    typ = event.type
+    data = event.data.object
+
+    if typ == "checkout.session.completed":
+        session = data
+        order_id = _metadata_get(getattr(session, "metadata", None), "order_id")
+        payment_intent = session.payment_intent if hasattr(session, "payment_intent") else None
+        if order_id:
+            order = db.query(Order).filter(Order.id == order_id).first()
+            if order:
+                order.status = "paid"
+                if payment_intent:
+                    order.stripe_payment_intent_id = payment_intent
+                db.add(order)
+                db.commit()
+
+    return {"received": True}
     
     

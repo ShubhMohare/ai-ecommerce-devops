@@ -8,6 +8,7 @@ export default function CartPanel() {
 
   const handleSubmit = async () => {
     const paymentBody = items.map((i) => ({
+      product_id: i.id,
       name: i.title,
       quantity: i.qty,
       amount: Number(i.price),
@@ -17,15 +18,13 @@ export default function CartPanel() {
       const SUCCESS_URL = import.meta.env.VITE_SUCCESS_URL;
       const CANCEL_URL = import.meta.env.VITE_CANCEL_URL;
 
-      const BASE_URL = import.meta.env.VITE_BACKEND_URL;
-      const resp = await axios.post(BASE_URL + "/payment/checkout", {
+      const resp = await api.post("/payment/checkout", {
         items: paymentBody,
         success_url: SUCCESS_URL,
         cancel_url: CANCEL_URL,
       });
 
       const json = resp.data;
-
       console.log("success", json);
       window.location.replace(json.url);
     } catch (err) {
