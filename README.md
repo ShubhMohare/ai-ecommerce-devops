@@ -2,11 +2,11 @@
 
 A simple, full-stack e-commerce example application with a FastAPI backend and a React + TypeScript + Vite frontend.
 
-Project Description: `https://roadmap.sh/projects/ecommerce-api`
+Project Description: https://roadmap.sh/projects/ecommerce-api
 
 **Quick links**
 
-- Live API docs: `http://localhost:8000/docs` (when backend is running)
+- Live API docs: http://localhost:8000/docs (when backend is running)
 
 ## Features
 
