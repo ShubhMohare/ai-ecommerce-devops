@@ -41,27 +41,49 @@ const ProductDetail = () => {
   if (!product) return <div className="p-5">Product not found.</div>;
 
   return (
-    <div className="ml-10 p-5 w-[60%]">
-      <Link to="/" className="mb-5 px-4 py-2 bg-black text-white rounded">
-        ← Back
+    <div className="max-w-3xl mx-auto p-6">
+      <Link
+        to="/"
+        className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 mb-6 transition-colors"
+      >
+        ← Back to products
       </Link>
-      <img
-        src={product.image_url}
-        alt={product.title}
-        className="mt-5 w-[50%] h-auto mb-5"
-      />
-      <h1 className="text-2xl font-bold mb-2">{product.title}</h1>
-      <p className="text-gray-500 mb-1 capitalize">{product.category}</p>
-      <div className="flex">
-        <p>Price: ${product.price}</p>
-        <p className="ml-10">Rating: {product.rating}</p>
-      </div>
-      <div className="mt-4">
-        <AddToCartButton
-          id={product.id}
-          title={product.title}
-          price={product.price}
-        />
+
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="md:flex">
+          <div className="md:w-2/5 bg-gray-50">
+            <img
+              src={product.image_url}
+              alt={product.title}
+              className="w-full h-72 md:h-full object-cover"
+            />
+          </div>
+          <div className="md:w-3/5 p-6 flex flex-col justify-between">
+            <div>
+              <span className="inline-block text-xs font-medium text-cyan-600 bg-cyan-50 px-2 py-0.5 rounded mb-3 capitalize">
+                {product.category}
+              </span>
+              <h1 className="text-2xl font-bold text-gray-900 mb-2">
+                {product.title}
+              </h1>
+              <div className="flex items-center gap-4 mb-4">
+                <span className="text-2xl font-bold text-gray-900">
+                  ${Number(product.price).toFixed(2)}
+                </span>
+                <span className="text-sm text-amber-500 font-medium">
+                  ★ {product.rating}
+                </span>
+              </div>
+            </div>
+            <div className="mt-6">
+              <AddToCartButton
+                id={product.id}
+                title={product.title}
+                price={product.price}
+              />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

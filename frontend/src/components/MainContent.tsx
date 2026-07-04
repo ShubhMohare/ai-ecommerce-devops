@@ -107,9 +107,9 @@ const MainContent = () => {
   };
 
   return (
-    <section className="ml-10 xl:w-220 lg:w-220 sm:w-160 xs:w-[20rem] p-5">
-      <div className="mb-5">
-        <div className="grid grid-cols-4 sm:grid-cols-3 md:grid-cols-4 gap-5">
+    <section className="p-4 md:p-6">
+      <div className="mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {filteredProducts.map((product, index) => (
             <BookCard
               key={product.id ?? index}
@@ -123,36 +123,41 @@ const MainContent = () => {
           ))}
         </div>
 
-        <div className="flex flex-col sm:flex-row justify-btween items-center mt-5">
-          <button
-            onClick={() => handlePageChange(currentPage - 1)}
-            disabled={currentPage === 1}
-            className="border px-4 py-2 mx-2 rounded-full"
-          >
-            Previous
-          </button>
+        {totalPages > 1 && (
+          <div className="flex justify-center items-center gap-1 mt-8">
+            <button
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={currentPage === 1}
+              className="px-3 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              ← Prev
+            </button>
 
-          <div className="flex flex-wrap justify-center">
-            {getPaginationButtons().map((page) => (
-              <button
-                key={page}
-                onClick={() => handlePageChange(page)}
-                className={`border px-4 py-2 mx-1 rounded-full
-                ${page === currentPage ? "bg-black text-white" : ""}`}
-              >
-                {page}
-              </button>
-            ))}
+            <div className="flex gap-1">
+              {getPaginationButtons().map((page) => (
+                <button
+                  key={page}
+                  onClick={() => handlePageChange(page)}
+                  className={`w-9 h-9 text-sm font-medium rounded-md transition-colors ${
+                    page === currentPage
+                      ? "bg-cyan-600 text-white"
+                      : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              className="px-3 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              Next →
+            </button>
           </div>
-
-          <button
-            onClick={() => handlePageChange(currentPage + 1)}
-            disabled={currentPage === totalPages}
-            className="border px-4 py-2 mx-2 rounded-full"
-          >
-            Next
-          </button>
-        </div>
+        )}
       </div>
     </section>
   );

@@ -1,5 +1,22 @@
 @import "tailwindcss";
 
+body {
+  background-color: #f8fafc;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: #111827;
+}
+
 button {
   cursor: pointer;
+}
+
+/* Smooth page transitions */
+a {
+  transition: color 0.15s ease;
+}
+
+/* Sidebar width utility */
+.w-82 {
+  width: 18rem;
 }

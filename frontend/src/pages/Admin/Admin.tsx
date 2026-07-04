@@ -319,30 +319,53 @@ export default function Admin() {
     setPreview(f ? URL.createObjectURL(f) : null);
   }
 
-  if (loading) return <div className="p-5 text-gray-500">Loading...</div>;
+  if (loading)
+    return (
+      <div className="flex items-center justify-center h-full">
+        <span className="text-gray-400 text-sm">Loading...</span>
+      </div>
+    );
 
   return (
-    <div className="p-6 max-w-4xl">
+    <div className="max-w-5xl mx-auto px-6 py-6">
+      {/* Toast */}
       {toast && (
         <div
-          className={`fixed top-4 right-4 z-50 px-4 py-2 rounded shadow text-white text-sm ${toast.type === "success" ? "bg-green-600" : "bg-red-600"}`}
+          className={`fixed top-4 right-4 z-50 px-4 py-2.5 rounded-lg shadow-md text-white text-sm font-medium ${
+            toast.type === "success" ? "bg-emerald-600" : "bg-red-600"
+          }`}
         >
           {toast.msg}
         </div>
       )}
 
-      <h1 className="text-2xl font-bold mb-4">Admin — Products</h1>
+      {/* Page header */}
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-gray-900">Products</h1>
+        <p className="text-sm text-gray-500 mt-0.5">
+          Manage your product catalogue
+        </p>
+      </div>
 
-      <div className="flex gap-2 mb-6 border-b pb-2">
+      {/* Tabs */}
+      <div className="flex gap-1 mb-6 bg-gray-100 p-1 rounded-lg w-fit">
         <button
           onClick={() => setTab("create")}
-          className={`px-4 py-1.5 rounded-t font-medium ${tab === "create" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+          className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+            tab === "create"
+              ? "bg-white text-gray-900 shadow-sm"
+              : "text-gray-500 hover:text-gray-700"
+          }`}
         >
           Create
         </button>
         <button
           onClick={() => setTab("edit")}
-          className={`px-4 py-1.5 rounded-t font-medium ${tab === "edit" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+          className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+            tab === "edit"
+              ? "bg-white text-gray-900 shadow-sm"
+              : "text-gray-500 hover:text-gray-700"
+          }`}
         >
           Search & Edit
         </button>
@@ -351,9 +374,9 @@ export default function Admin() {
       {tab === "create" && (
         <form
           onSubmit={handleCreate}
-          className="bg-gray-50 border rounded p-4 space-y-3"
+          className="bg-white border border-gray-100 rounded-xl shadow-sm p-6 space-y-4"
         >
-          <h2 className="font-semibold text-lg">New Product</h2>
+          <h2 className="font-semibold text-gray-900">New Product</h2>
 
           <Field label="Title" error={createErrors.title}>
             <input
@@ -430,7 +453,7 @@ export default function Admin() {
           <button
             type="submit"
             disabled={creating}
-            className="px-5 py-2 bg-green-600 text-white rounded disabled:opacity-50"
+            className="px-5 py-2 bg-cyan-600 text-white rounded-md text-sm font-medium hover:bg-cyan-700 disabled:opacity-50 transition-colors"
           >
             {creating ? "Creating…" : "Create Product"}
           </button>
@@ -444,12 +467,12 @@ export default function Admin() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search products by title…"
-              className="border rounded px-3 py-2 flex-1 focus:outline-none focus:border-blue-500"
+              className="flex-1 border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition"
             />
             <button
               type="submit"
               disabled={searching}
-              className="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-50"
+              className="px-4 py-2 bg-cyan-600 text-white rounded-md text-sm font-medium hover:bg-cyan-700 disabled:opacity-50 transition-colors"
             >
               {searching ? "Searching…" : "Search"}
             </button>
@@ -462,7 +485,7 @@ export default function Admin() {
                   setOriginal(null);
                   setSearchQuery("");
                 }}
-                className="px-3 py-2 bg-gray-200 rounded"
+                className="px-3 py-2 border border-gray-200 text-gray-600 rounded-md text-sm hover:bg-gray-50 transition-colors"
               >
                 Clear
               </button>
@@ -470,15 +493,21 @@ export default function Admin() {
           </form>
 
           {searchResults.length > 0 && (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
               {searchResults.map((p) => (
                 <button
                   key={p.id}
                   onClick={() => handleSelect(p)}
-                  className={`border rounded p-2 text-left hover:bg-blue-50 ${selected?.id === p.id ? "border-blue-500 bg-blue-50" : ""}`}
+                  className={`border rounded-lg p-3 text-left text-sm transition-colors ${
+                    selected?.id === p.id
+                      ? "border-cyan-500 bg-cyan-50"
+                      : "border-gray-200 bg-white hover:bg-gray-50"
+                  }`}
                 >
-                  <div className="font-medium text-sm truncate">{p.title}</div>
-                  <div className="text-xs text-gray-500">
+                  <div className="font-medium text-gray-800 truncate">
+                    {p.title}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-0.5">
                     {p.category} · ${p.price}
                   </div>
                 </button>
@@ -489,9 +518,9 @@ export default function Admin() {
           {selected && (
             <form
               onSubmit={handleUpdate}
-              className="border rounded p-4 bg-gray-50 space-y-3"
+              className="bg-white border border-gray-100 rounded-xl shadow-sm p-6 space-y-4"
             >
-              <h2 className="font-semibold text-lg">Editing</h2>
+              <h2 className="font-semibold text-gray-900">Editing</h2>
 
               <Field
                 label={
@@ -617,11 +646,11 @@ export default function Admin() {
                 )}
               </div>
 
-              <div className="flex gap-2 pt-1">
+              <div className="flex gap-2 pt-2 border-t border-gray-100">
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 bg-green-600 text-white rounded disabled:opacity-50"
+                  className="px-5 py-2 bg-cyan-600 text-white rounded-md text-sm font-medium hover:bg-cyan-700 disabled:opacity-50 transition-colors"
                 >
                   {saving ? "Saving…" : "Save Changes"}
                 </button>
@@ -631,16 +660,16 @@ export default function Admin() {
                     setSelected(null);
                     setOriginal(null);
                   }}
-                  className="px-4 py-2 bg-gray-200 rounded"
+                  className="px-4 py-2 border border-gray-200 text-gray-600 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDelete(selected.id)}
-                  className="ml-auto px-4 py-2 bg-red-500 text-white rounded"
+                  className="ml-auto px-4 py-2 bg-red-50 border border-red-200 text-red-600 rounded-md text-sm font-medium hover:bg-red-100 transition-colors"
                 >
-                  Delete Product
+                  Delete
                 </button>
               </div>
             </form>
@@ -654,41 +683,58 @@ export default function Admin() {
         </div>
       )}
 
-      <div className="mt-8">
-        <h2 className="font-semibold text-lg mb-3">
-          All Products ({products.length})
+      <div className="mt-10">
+        <h2 className="font-semibold text-gray-900 mb-4">
+          All Products{" "}
+          <span className="ml-1 text-sm font-normal text-gray-400">
+            ({products.length})
+          </span>
         </h2>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {products.map((p) => (
-            <div key={p.id} className="border rounded p-3 text-sm">
-              {p.image_url && (
+            <div
+              key={p.id}
+              className="bg-white border border-gray-100 rounded-xl shadow-sm overflow-hidden flex flex-col"
+            >
+              {p.image_url ? (
                 <img
                   src={p.image_url}
                   alt={p.title}
-                  className="w-full h-24 object-cover rounded mb-2"
+                  className="w-full h-32 object-cover"
                 />
+              ) : (
+                <div className="w-full h-32 bg-gray-100 flex items-center justify-center text-gray-300 text-2xl">
+                  &#128247;
+                </div>
               )}
-              <div className="font-semibold truncate">{p.title}</div>
-              <div className="text-gray-500">{p.category}</div>
-              <div>
-                ${p.price} · ★ {p.rating}
-              </div>
-              <div className="mt-2 flex gap-1">
-                <button
-                  onClick={() => {
-                    handleSelect(p);
-                    setTab("edit");
-                  }}
-                  className="flex-1 px-2 py-1 bg-yellow-400 rounded text-xs"
-                >
-                  Edit
-                </button>
-                <button
-                  onClick={() => handleDelete(p.id)}
-                  className="flex-1 px-2 py-1 bg-red-400 text-white rounded text-xs"
-                >
-                  Delete
-                </button>
+              <div className="p-3 flex flex-col flex-1">
+                <div className="font-medium text-sm text-gray-900 truncate">
+                  {p.title}
+                </div>
+                <div className="text-xs text-gray-500 mt-0.5 capitalize">
+                  {p.category}
+                </div>
+                <div className="text-xs text-gray-700 mt-1">
+                  <span className="font-semibold">${p.price}</span>
+                  <span className="ml-2 text-amber-500">★ {p.rating}</span>
+                </div>
+                <div className="mt-3 flex gap-1.5">
+                  <button
+                    onClick={() => {
+                      handleSelect(p);
+                      setTab("edit");
+                    }}
+                    className="flex-1 px-2 py-1.5 border border-gray-200 text-gray-600 rounded-md text-xs font-medium hover:bg-gray-50 transition-colors"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(p.id)}
+                    className="flex-1 px-2 py-1.5 bg-red-50 border border-red-200 text-red-600 rounded-md text-xs font-medium hover:bg-red-100 transition-colors"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             </div>
           ))}
@@ -699,7 +745,9 @@ export default function Admin() {
 }
 
 function input(hasError: boolean) {
-  return `w-full border rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500 ${hasError ? "border-red-400" : "border-gray-300"}`;
+  return `w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition ${
+    hasError ? "border-red-400" : "border-gray-200"
+  }`;
 }
 
 function Field({

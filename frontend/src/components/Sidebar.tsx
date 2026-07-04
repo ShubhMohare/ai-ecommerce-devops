@@ -91,105 +91,165 @@ const Sidebar = () => {
   };
 
   return (
-    <div className="w-82 p-5 h-screen">
-      <Link to="/" className="text-2xl font-bold mb-10 mt-4">
-        E-Commerce
-      </Link>
-      <nav className="mt-3 mb-5">
+    <div className="hidden md:flex flex-col w-72 bg-white border-r border-gray-100 shadow-sm shrink-0">
+      {/* Logo */}
+      <div className="px-5 pt-5 pb-4 border-b border-gray-100">
+        <Link to="/" className="flex items-center gap-2">
+          <img src="/logo-full.svg" alt="E-Commerce" className="h-9" />
+        </Link>
+      </div>
+
+      {/* User nav */}
+      <div className="px-5 py-4 border-b border-gray-100">
         {username ? (
-          <>
-            <span className="p-1 border bg-blue-100 rounded-md font-medium">
-              {username}
-            </span>
-            <button
-              onClick={toggleOpen}
-              className="ml-2 p-1 border bg-yellow-100 rounded-md"
-            >
-              Cart ({items.length})
-            </button>
-            {role === "admin" && (
-              <Link
-                to="/admin"
-                className="ml-2 p-1 border bg-green-200 rounded-md"
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-7 h-7 rounded-full bg-cyan-100 flex items-center justify-center text-cyan-700 text-xs font-bold uppercase">
+                {username.charAt(0)}
+              </div>
+              <span className="text-sm font-medium text-gray-700 truncate">
+                {username}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={toggleOpen}
+                className="flex-1 px-3 py-1.5 text-sm font-medium bg-gray-50 border border-gray-200 text-gray-700 rounded-md hover:bg-gray-100 transition-colors"
               >
-                Admin
-              </Link>
-            )}
+                Cart{" "}
+                {items.length > 0 && (
+                  <span className="ml-1 bg-cyan-600 text-white text-xs px-1.5 py-0.5 rounded-full">
+                    {items.length}
+                  </span>
+                )}
+              </button>
+              {role === "admin" && (
+                <Link
+                  to="/admin"
+                  className="flex-1 px-3 py-1.5 text-sm font-medium text-center bg-gray-50 border border-gray-200 text-gray-700 rounded-md hover:bg-gray-100 transition-colors"
+                >
+                  Admin
+                </Link>
+              )}
+            </div>
             <button
               onClick={handleLogout}
-              className="ml-2 p-1 border bg-red-200 rounded-md hover:bg-red-300"
+              className="w-full px-3 py-1.5 text-sm font-medium bg-red-50 border border-red-200 text-red-600 rounded-md hover:bg-red-100 transition-colors"
             >
               Logout
             </button>
-          </>
+          </div>
         ) : (
-          <>
-            <Link to="/login" className="p-1 border bg-blue-200 rounded-md">
+          <div className="flex flex-col gap-2">
+            <Link
+              to="/login"
+              className="block w-full text-center px-4 py-2 bg-cyan-600 text-white rounded-md text-sm font-medium hover:bg-cyan-700 transition-colors"
+            >
               Login
             </Link>
             <Link
               to="/register"
-              className="ml-2 p-1 border bg-blue-200 rounded-md"
+              className="block w-full text-center px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors"
             >
               Register
             </Link>
-          </>
+          </div>
         )}
-      </nav>
-      <section>
-        <input
-          type="text"
-          className="border-2 rounded px-2 sm:mb-0"
-          placeholder="Search Product"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
+      </div>
 
-        <div className="flex justify-center items-center mt-3">
+      {/* Filters */}
+      <div className="flex-1 overflow-y-auto px-5 py-4">
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3">
+          Filters
+        </p>
+
+        {/* Search */}
+        <div className="mb-4">
+          <label className="block text-xs font-medium text-gray-500 mb-1">
+            Search
+          </label>
           <input
             type="text"
-            className="border-2 mr-2 px-5 py-3 mb-3 w-full"
-            placeholder="Min"
-            value={minPrice ?? ""}
-            onChange={handleMinPriceChange}
-          />
-          <input
-            type="text"
-            className="border-2 mr-2 px-5 py-3 mb-3 w-full"
-            placeholder="Max"
-            value={maxPrice ?? ""}
-            onChange={handleMaxPriceChange}
+            className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition"
+            placeholder="Search products…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
 
-        {/* Categories Section */}
-        <div className="mb-5">
-          <div className="h2 text-xl font-semibold mb-3">Categories</div>
-        </div>
-
-        <section>
-          {categories.map((category, index) => (
-            <label key={index} className="block mb-2">
+        {/* Price range */}
+        <div className="mb-4">
+          <label className="block text-xs font-medium text-gray-500 mb-2">
+            Price range
+          </label>
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs">
+                $
+              </span>
               <input
-                type="radio"
-                name="category"
-                value={category}
-                onChange={() => handleRadioChangeCategories(category)}
-                className="mr-2 w-4 h-4"
-                checked={selectedCategory === category}
+                type="number"
+                min="0"
+                step="0.01"
+                className="w-full border border-gray-200 rounded-md pl-6 pr-2 py-2 text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition"
+                placeholder="Min"
+                value={minPrice ?? ""}
+                onChange={handleMinPriceChange}
               />
-              {category.toUpperCase()}
-            </label>
-          ))}
-        </section>
+            </div>
+            <span className="text-gray-300 text-xs shrink-0">—</span>
+            <div className="relative flex-1 min-w-0">
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs">
+                $
+              </span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                className="w-full border border-gray-200 rounded-md pl-6 pr-2 py-2 text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition"
+                placeholder="Max"
+                value={maxPrice ?? ""}
+                onChange={handleMaxPriceChange}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Categories */}
+        <div className="mb-4">
+          <p className="text-xs font-medium text-gray-500 mb-2">Category</p>
+          <div className="space-y-1">
+            {categories.map((category, index) => (
+              <label
+                key={index}
+                className={`flex items-center gap-2 px-3 py-2 rounded-md cursor-pointer text-sm transition-colors ${
+                  selectedCategory === category
+                    ? "bg-cyan-50 text-cyan-700 font-medium"
+                    : "text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="category"
+                  value={category}
+                  onChange={() => handleRadioChangeCategories(category)}
+                  className="accent-cyan-600"
+                  checked={selectedCategory === category}
+                />
+                {category.charAt(0).toUpperCase() +
+                  category.slice(1).toLowerCase()}
+              </label>
+            ))}
+          </div>
+        </div>
 
         <button
           onClick={handleResetFilters}
-          className="w-full mb-16 py-2 bg-black text-white rounded mt-5"
+          className="w-full py-2 text-sm font-medium border border-gray-200 text-gray-600 rounded-md hover:bg-gray-50 transition-colors"
         >
           Reset Filters
         </button>
-      </section>
+      </div>
     </div>
   );
 };

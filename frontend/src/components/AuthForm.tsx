@@ -20,23 +20,28 @@ export default function AuthForm({
   const submitDisabled = isSubmitting || disabledSubmit;
 
   return (
-    <form onSubmit={onSubmit} className="mt-20 mx-auto p-5 w-full items-center">
-      <h1 className="text-center">{title}</h1>
-      <div className="flex flex-col items-start justify-center m-5 gap-4 w-100 w-max-sm">
-        {children}
+    <div className="min-h-screen flex items-center justify-center px-4 py-8">
+      <form
+        onSubmit={onSubmit}
+        className="w-full max-w-md bg-white rounded-md p-6 shadow-sm"
+      >
+        <h1 className="text-center text-2xl font-semibold mb-4">{title}</h1>
+        <div className="flex flex-col items-stretch gap-4">
+          {children}
 
-        <button
-          type="submit"
-          disabled={submitDisabled}
-          className={`w-full mb-16 py-2 rounded mt-5 ${
-            submitDisabled
-              ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-              : "bg-blue-400 text-white hover:bg-blue-500"
-          }`}
-        >
-          {isSubmitting ? "Submitting..." : submitLabel}
-        </button>
-      </div>
-    </form>
+          <button
+            type="submit"
+            disabled={submitDisabled}
+            className={`w-full mb-2 py-2 rounded mt-2 text-sm font-medium transition-colors ${
+              submitDisabled
+                ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                : "bg-cyan-600 text-white hover:bg-cyan-700"
+            }`}
+          >
+            {isSubmitting ? "Submitting..." : submitLabel}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

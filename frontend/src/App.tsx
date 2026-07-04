@@ -1,4 +1,5 @@
-import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
+import { Route, BrowserRouter as Router, Routes, Link } from "react-router-dom";
+import { useCart } from "./contexts/useCart";
 import Sidebar from "./components/Sidebar";
 import ProductDetail from "./components/ProductDetail";
 import Home from "./pages/Home/Home";
@@ -15,6 +16,7 @@ import GuestOnly from "./components/GuestOnly";
 
 function MainLayout({ children }: { children: React.ReactNode }) {
   const { isRestoring } = useAuth();
+  const { toggleOpen, items } = useCart();
 
   if (isRestoring) {
     return (
@@ -25,10 +27,30 @@ function MainLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen justify-center">
-      <div className="rounded w-full flex justify-left ">
+    <div className="h-screen flex flex-col overflow-hidden bg-gray-50">
+      {/* Mobile header */}
+      <header className="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-gray-100 shadow-sm shrink-0">
+        <Link to="/" className="flex items-center gap-2">
+          <img src="/logo-full.svg" alt="E-Commerce" className="h-8" />
+        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={toggleOpen}
+            className="relative px-3 py-1.5 bg-cyan-600 text-white rounded-md text-sm font-medium hover:bg-cyan-700 transition-colors"
+          >
+            Cart
+            {items.length > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center leading-none">
+                {items.length}
+              </span>
+            )}
+          </button>
+        </div>
+      </header>
+
+      <div className="flex flex-1 overflow-hidden">
         <Sidebar />
-        <div className="items-center">{children}</div>
+        <main className="flex-1 overflow-y-auto p-4">{children}</main>
       </div>
     </div>
   );
@@ -42,9 +64,30 @@ function App() {
           <MainLayout>
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
-              <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
-              <Route path="/admin" element={<RequireAdmin><Admin /></RequireAdmin>} />
+              <Route
+                path="/login"
+                element={
+                  <GuestOnly>
+                    <Login />
+                  </GuestOnly>
+                }
+              />
+              <Route
+                path="/register"
+                element={
+                  <GuestOnly>
+                    <Register />
+                  </GuestOnly>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <RequireAdmin>
+                    <Admin />
+                  </RequireAdmin>
+                }
+              />
               <Route path="/product/:id" element={<ProductDetail />} />
               <Route path="/payment" element={<Payment />} />
             </Routes>

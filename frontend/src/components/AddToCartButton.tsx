@@ -27,24 +27,16 @@ const AddToCartButton = ({
 
         try {
           await api.post(`/carts/products/${id}`);
-
-          addItem({
-            id: id,
-            title: title,
-            price: price,
-            qty: 1,
-          });
+          addItem({ id, title, price, qty: 1 });
         } catch (error) {
           if (axios.isAxiosError(error)) {
             console.log(error.response?.status);
-            console.log(error.response?.data);
-            console.log(error.response?.headers);
           } else {
             console.error(error);
           }
         }
       }}
-      className="mt-2 px-4 py-2 bg-blue-500 text-white rounded"
+      className="w-full py-2 bg-cyan-600 text-white rounded-md text-sm font-medium hover:bg-cyan-700 active:bg-cyan-800 transition-colors"
     >
       Add to cart
     </button>
