@@ -125,6 +125,7 @@ export default function Admin() {
         if (created) setProducts((p) => [created, ...p.filter(Boolean)]);
         setCreateForm(EMPTY_FORM);
         show("Product created successfully.");
+        window.dispatchEvent(new CustomEvent("categories-updated"));
       } catch (error) {
         console.log(error);
       }
@@ -223,6 +224,7 @@ export default function Admin() {
           );
           setSelected({ ...updated });
           setOriginal({ ...updated });
+          window.dispatchEvent(new CustomEvent("categories-updated"));
         }
         show("Product updated.");
 

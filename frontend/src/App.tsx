@@ -1,4 +1,5 @@
 import { Route, BrowserRouter as Router, Routes, Link } from "react-router-dom";
+import { useState } from "react";
 import { useCart } from "./contexts/useCart";
 import Sidebar from "./components/Sidebar";
 import ProductDetail from "./components/ProductDetail";
@@ -17,6 +18,7 @@ import GuestOnly from "./components/GuestOnly";
 function MainLayout({ children }: { children: React.ReactNode }) {
   const { isRestoring } = useAuth();
   const { toggleOpen, items } = useCart();
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   if (isRestoring) {
     return (
@@ -30,9 +32,20 @@ function MainLayout({ children }: { children: React.ReactNode }) {
     <div className="h-screen flex flex-col overflow-hidden bg-gray-50">
       {/* Mobile header */}
       <header className="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-gray-100 shadow-sm shrink-0">
-        <Link to="/" className="flex items-center gap-2">
-          <img src="/logo-full.svg" alt="E-Commerce" className="h-8" />
-        </Link>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setMobileSidebarOpen(true)}
+            className="w-8 h-8 flex flex-col justify-center items-center gap-1.5 rounded-md hover:bg-gray-100 transition-colors"
+            aria-label="Open menu"
+          >
+            <span className="w-5 h-0.5 bg-gray-700 rounded-full" />
+            <span className="w-5 h-0.5 bg-gray-700 rounded-full" />
+            <span className="w-5 h-0.5 bg-gray-700 rounded-full" />
+          </button>
+          <Link to="/" className="flex items-center gap-2">
+            <img src="/logo-full.svg" alt="E-Commerce" className="h-8" />
+          </Link>
+        </div>
         <div className="flex items-center gap-2">
           <button
             onClick={toggleOpen}
@@ -49,7 +62,10 @@ function MainLayout({ children }: { children: React.ReactNode }) {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <Sidebar />
+        <Sidebar
+          mobileOpen={mobileSidebarOpen}
+          onMobileClose={() => setMobileSidebarOpen(false)}
+        />
         <main className="flex-1 overflow-y-auto p-4">{children}</main>
       </div>
     </div>

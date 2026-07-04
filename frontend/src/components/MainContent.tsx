@@ -19,9 +19,7 @@ const MainContent = () => {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
-  // const [filter, setFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
-  // const [dropdownOpen, setDropdownOpen] = useState(false);
   const itemsPerPage = 12;
 
   useEffect(() => {

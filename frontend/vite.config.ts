@@ -27,6 +27,15 @@ export default defineConfig({
         target: process.env.VITE_BACKEND_URL || "http://backend:8000",
         changeOrigin: true,
         secure: false,
+        bypass: (req) => {
+          if (
+            req.headers &&
+            req.headers.accept &&
+            req.headers.accept.includes("text/html")
+          ) {
+            return "/index.html";
+          }
+        },
       },
       "/carts": {
         target: process.env.VITE_BACKEND_URL || "http://backend:8000",
@@ -34,6 +43,11 @@ export default defineConfig({
         secure: false,
       },
       "/products": {
+        target: process.env.VITE_BACKEND_URL || "http://backend:8000",
+        changeOrigin: true,
+        secure: false,
+      },
+      "/users": {
         target: process.env.VITE_BACKEND_URL || "http://backend:8000",
         changeOrigin: true,
         secure: false,
