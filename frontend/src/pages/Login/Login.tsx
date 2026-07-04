@@ -20,6 +20,7 @@ interface CartProduct {
   image_url: string;
   updated_at: string;
   created_at: string;
+  title?: string;
 }
 
 function Login() {
@@ -33,7 +34,7 @@ function Login() {
     username: "",
     password: "",
   });
-  const { addItem } = useCart();
+  const { addItem, clear } = useCart();
 
   const handleToggle = () => setShowPassword((s) => !s);
   const inputType = showPassword ? "text" : "password";
@@ -69,13 +70,15 @@ function Login() {
 
         const cartProducts = resp.data;
 
+        // clear local cart to ensure fresh state
+        clear();
+
         console.log(cartProducts);
-        cartProducts.map((product) => {
-          console.log(product.product_id);
+        cartProducts.forEach((product) => {
           addItem({
             id: product.product_id,
-            title: "test",
-            price: product.unit_price,
+            title: product.title ?? "",
+            price: Number(product.unit_price),
             qty: product.quantity,
           });
         });

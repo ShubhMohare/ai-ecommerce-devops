@@ -106,3 +106,39 @@ async def remove_product(request: Request,
     db.refresh(cart_product) 
     
     return cart_product
+
+
+@router.post("/clear")
+@limiter.limit("10/minute")
+async def clear_cart(request: Request,
+                     current_user: user_dependency,
+                     db: Session = Depends(get_db)):
+    cart = db.query(Cart).filter(Cart.user_id == current_user.id,
+                                 Cart.status == CartStatus.active).first()
+
+    if cart is None:
+        return {"detail": "No active cart"}
+
+    db.query(CartProduct).filter(CartProduct.cart_id == cart.id).delete(synchronize_session=False)
+    cart.status = CartStatus.checked_out
+    db.add(cart)
+    db.commit()
+
+    return {"detail": "Cart cleared"}
+
+
+@router.delete("/clear")
+@limiter.limit("10/minute")
+async def clear_cart(request: Request,
+                     current_user: user_dependency,
+                     db: Session = Depends(get_db)):
+    """Clear the active cart for the current user."""
+    cart = db.query(Cart).filter(Cart.user_id == current_user.id,
+                                 Cart.status == CartStatus.active).first()
+
+    if cart is None:
+        return {"detail": "Cart cleared"}
+    db.query(CartProduct).filter(CartProduct.cart_id == cart.id).delete(synchronize_session=False)
+    db.commit()
+
+    return {"detail": "Cart cleared"}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import useAuth from "../../contexts/useAuth";
+import { useCart } from "../../contexts/useCart";
 
 export default function Payment() {
   const [searchParams] = useSearchParams();
@@ -21,6 +22,8 @@ export default function Payment() {
   >([]);
   const [orderTotal, setOrderTotal] = useState<number | null>(null);
   const [orderCurrency, setOrderCurrency] = useState<string | null>(null);
+  const { clear } = useCart();
+  const [cartCleared, setCartCleared] = useState(false);
 
   useEffect(() => {
     if (!effectiveSessionId) return;
@@ -34,6 +37,15 @@ export default function Payment() {
         setItems(resp.data.items || []);
         setOrderTotal(resp.data.order_total ?? null);
         setOrderCurrency(resp.data.order_currency ?? null);
+        if ((resp.data.payment_status ?? "") === "paid" && !cartCleared) {
+          try {
+            await api.post(`/carts/clear`);
+          } catch (err) {
+            console.error(err);
+          }
+          clear();
+          setCartCleared(true);
+        }
         // if still not paid, poll a few times
         if ((resp.data.payment_status ?? "") !== "paid" && tries < 10) {
           tries += 1;
@@ -49,7 +61,7 @@ export default function Payment() {
     return () => {
       mounted = false;
     };
-  }, [effectiveSessionId, api]);
+  }, [effectiveSessionId, api, cartCleared, clear]);
 
   return (
     <div className="p-8">

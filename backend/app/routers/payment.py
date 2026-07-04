@@ -13,6 +13,8 @@ from ..models.user import User
 from ..models.order import Order
 from ..models.order_product import OrderProduct
 from ..models.product import Product
+from ..models.cart import Cart, CartStatus
+from ..models.cart_product import CartProduct
 from fastapi import Header, Response
 
 router = APIRouter(
@@ -205,6 +207,15 @@ async def stripe_webhook(request: Request, response: Response, db: Session = Dep
                     order.stripe_payment_intent_id = payment_intent
                 db.add(order)
                 db.commit()
+                try:
+                    cart = db.query(Cart).filter(Cart.user_id == order.user_id, Cart.status == CartStatus.active).first()
+                    if cart:
+                        db.query(CartProduct).filter(CartProduct.cart_id == cart.id).delete(synchronize_session=False)
+                        cart.status = CartStatus.checked_out
+                        db.add(cart)
+                        db.commit()
+                except Exception:
+                    db.rollback()
 
     return {"received": True}
     
