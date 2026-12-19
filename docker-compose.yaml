@@ -1,3 +1,4 @@
+
 services:
   backend:
     build:
@@ -50,7 +51,7 @@ services:
     restart: unless-stopped
 
   minio:
-    image: minio/minio:latest
+    image: docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z
     container_name: minio
     env_file:
       - ./backend/.env
@@ -59,9 +60,11 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     ports:
       - "9000:9000"
+      - "9001:9001"
     volumes:
       - minio_data:/data
-    command: server /data
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
 
 volumes:
   postgres_data:
