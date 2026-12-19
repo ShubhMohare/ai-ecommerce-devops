@@ -381,3 +381,4 @@ public/workbox-*.js
 
 # Backend
 backend/uploads/backups/
+/backups/
