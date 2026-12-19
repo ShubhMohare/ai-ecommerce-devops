@@ -380,4 +380,4 @@ public/sw.js
 public/workbox-*.js
 
 # Backend
-backend/uploads
+backend/uploads/backups/
