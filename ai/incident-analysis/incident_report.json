@@ -1,0 +1,14 @@
+{
+    "application": "AI E-Commerce",
+    "generated_at": "2026-12-20T10:35:38.336975+00:00",
+    "total_incidents": 1,
+    "incidents": [
+        {
+            "log": "ERROR exec /run.sh: exec format error",
+            "category": "Container Startup Failure",
+            "severity": "HIGH",
+            "possible_root_cause": "Incompatible or damaged executable or image",
+            "recommended_action": "Verify CPU architecture and container image integrity."
+        }
+    ]
+}
