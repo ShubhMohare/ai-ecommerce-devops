@@ -1,21 +1,32 @@
 #!/bin/bash
 
-set -e
+set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-echo "Starting application health check..."
+COMPOSE=(docker compose -p ecommerce-deploy -f docker-compose.deploy.yaml)
+
+echo "Starting application health checks..."
 
 echo "Checking frontend..."
-curl -fsS --max-time 10 http://localhost:5173 > /dev/null
+curl -fsS --retry 10 --retry-delay 3 --retry-connrefused \
+  --max-time 10 http://localhost:5174 > /dev/null
 echo "Frontend is healthy."
 
 echo "Checking backend..."
-curl -fsS --max-time 10 http://localhost:8000/products?limit=1 > /dev/null
+curl -fsS --retry 10 --retry-delay 3 --retry-connrefused \
+  --max-time 10 http://localhost:8001/health
+echo
 echo "Backend is healthy."
 
 echo "Checking PostgreSQL..."
-docker compose exec -T postgres sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+"${COMPOSE[@]}" exec -T postgres \
+  sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 echo "PostgreSQL is healthy."
 
-echo "All configured health checks passed."
+echo "Checking MinIO..."
+curl -fsS --max-time 10 \
+  http://localhost:9002/minio/health/live > /dev/null
+echo "MinIO is healthy."
+
+echo "All health checks passed successfully!"
