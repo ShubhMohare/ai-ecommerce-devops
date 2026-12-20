@@ -1,0 +1,13 @@
+replicaCount: 1
+
+backend:
+  image: shubhmohare/ai-ecommerce-backend
+  tag: "14"
+  port: 8000
+
+frontend:
+  image: shubhmohare/ai-ecommerce-frontend
+  tag: "14"
+  port: 5173
+
+imagePullPolicy: Never

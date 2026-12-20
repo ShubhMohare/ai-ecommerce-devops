@@ -87,6 +87,28 @@ ipython_config.py
 #   intended to run in multiple environments; otherwise, check them in:
 # .python-version
 
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+
+# Kubernetes secrets
+/kubernetes/secret.yaml
+
+# Local backups
+/backups/
+
+# Ansible
+*.retry
+
 # pipenv
 #   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
 #   However, in case of collaboration, if having platform-specific dependencies or dependencies
@@ -382,3 +404,4 @@ public/workbox-*.js
 # Backend
 backend/uploads/backups/
 /backups/
+/kubernetes/secret.yaml
