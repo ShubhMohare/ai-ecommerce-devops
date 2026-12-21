@@ -1,6 +1,8 @@
 
 import json
 import sys
+import re
+from urllib.request import Request, urlopen
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -65,6 +67,20 @@ def analyze_log(line):
     if not message:
         return None
 
+    match = re.search(r'HTTP/\d(?:\.\d)?"?\s+(\d{3})', message)
+
+    if match:
+        status = int(match.group(1))
+
+        if status in (401, 403) or status >= 500:
+            return {
+                "log": message,
+                "category": "HTTP Incident",
+                "severity": "HIGH" if status >= 500 else "LOW",
+                "possible_root_cause": "Server error" if status >= 500 else "Authentication or authorization issue",
+                "recommended_action": "Inspect API logs and request details."
+            }
+
     if lower.startswith("info"):
         return None
 
@@ -90,37 +106,87 @@ def analyze_log(line):
     return None
 
 
+
+def fetch_elasticsearch_logs():
+    url = "http://localhost:9200/ecommerce-logs-*/_search"
+
+    query = {
+        "size": 1000,
+        "query": {"match_all": {}},
+        "sort": [{"@timestamp": "desc"}]
+    }
+
+    request = Request(
+        url,
+        data=json.dumps(query).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+
+    with urlopen(request, timeout=30) as response:
+        data = json.load(response)
+
+    if data.get("_shards", {}).get("failed", 0):
+        raise RuntimeError("Elasticsearch shard failure")
+
+    logs = []
+
+    for hit in data["hits"]["hits"]:
+        source = hit["_source"]
+        message = source.get("message")
+
+        if not isinstance(message, str):
+            message = (
+                source.get("log_level", "") + " " +
+                source.get("log_message", "")
+            )
+
+        logs.append(message)
+
+    return logs
+
+
 def main():
     if len(sys.argv) != 2:
         print("Usage: python3 incident_analyzer.py <log_file>")
+        print("   or: python3 incident_analyzer.py --elasticsearch")
         sys.exit(1)
 
-    log_file = Path(sys.argv[1])
+    source = sys.argv[1]
 
-    if not log_file.is_file():
-        print("Error: Log file not found.")
-        sys.exit(1)
+    try:
+        if source == "--elasticsearch":
+            logs = fetch_elasticsearch_logs()
+        else:
+            logs = Path(source).read_text(
+                encoding="utf-8"
+            ).splitlines()
 
-    incidents = []
+        incidents = []
 
-    with log_file.open(encoding="utf-8") as file:
-        for line in file:
+        for line in logs:
             result = analyze_log(line)
             if result:
                 incidents.append(result)
 
-    report = {
-        "application": "AI E-Commerce",
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "total_incidents": len(incidents),
-        "incidents": incidents
-    }
+        report = {
+            "application": "AI E-Commerce",
+            "source": source,
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "total_logs_analyzed": len(logs),
+            "total_incidents": len(incidents),
+            "incidents": incidents
+        }
 
-    with open("incident_report.json", "w") as file:
-        json.dump(report, file, indent=4)
+        with open("incident_report.json", "w") as file:
+            json.dump(report, file, indent=4)
 
-    print(json.dumps(report, indent=4))
-    print("\nIncident analysis completed successfully.")
+        print(json.dumps(report, indent=4))
+        print("Incident analysis completed successfully.")
+
+    except Exception as error:
+        print(f"Error: {error}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
