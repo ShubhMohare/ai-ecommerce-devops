@@ -3,4 +3,4 @@ name: ecommerce
 description: AI-Powered E-Commerce Kubernetes Helm Chart
 type: application
 version: 0.1.0
-appVersion: "14"
+appVersion: "17"
