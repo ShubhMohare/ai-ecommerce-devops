@@ -13,7 +13,8 @@ from ..schemas.users import CreateUserRequest, UserResponse
 from passlib.context import CryptContext
 from starlette import status
 from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
-from jose import jwt, JWTError
+import jwt
+from jwt.exceptions import InvalidTokenError
 from ..extensions import limiter
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -106,7 +107,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_bearer)], db: db
         if user is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
         return user
-    except JWTError:
+    except InvalidTokenError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
 
 def require_admin(user: Annotated[User, Depends(get_current_user)]):

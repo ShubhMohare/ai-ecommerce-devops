@@ -1,15 +1,17 @@
-FROM node:20.19-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 
-ENV PATH /app/node_modules/.bin:$PATH
+RUN apk upgrade --no-cache
 
-COPY package.json package-lock.json* ./
+ENV PATH=/app/node_modules/.bin:$PATH
 
-RUN npm ci --silent || npm install --silent
+COPY package.json package-lock.json ./
+
+RUN npm ci --no-audit --no-fund
 
 COPY . .
 
-EXPOSE 3000
+EXPOSE 5173
 
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
