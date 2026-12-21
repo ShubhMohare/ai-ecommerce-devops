@@ -1,0 +1,41 @@
+---
+- name: Deploy E-Commerce Application on AWS
+  hosts: aws
+  become: true
+
+  vars:
+    image_tag: "17"
+    app_dir: /opt/ai-ecommerce
+
+  environment:
+    IMAGE_TAG: "{{ image_tag }}"
+
+  tasks:
+    - name: Deploy application containers
+      ansible.builtin.command:
+        cmd: docker compose -p ecommerce-deploy -f docker-compose.deploy.yaml up -d --no-build
+        chdir: "{{ app_dir }}"
+
+    - name: Run database migrations
+      ansible.builtin.command:
+        cmd: docker compose -p ecommerce-deploy -f docker-compose.deploy.yaml exec -T backend uv run alembic upgrade heads
+        chdir: "{{ app_dir }}"
+
+    - name: Verify backend health
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8001/health
+        status_code: 200
+      register: health
+      until: health.status | default(0) == 200
+      retries: 10
+      delay: 5
+
+    - name: Verify frontend health
+      ansible.builtin.uri:
+        url: http://127.0.0.1:5174
+        status_code: 200
+
+    - name: Verify MinIO health
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9002/minio/health/live
+        status_code: 200

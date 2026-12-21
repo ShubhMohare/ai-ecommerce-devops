@@ -1,0 +1,44 @@
+---
+- name: Configure AWS E-Commerce Server
+  hosts: aws
+  become: true
+
+  tasks:
+    - name: Update package cache
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: Install required packages
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+          - git
+          - curl
+          - unzip
+        state: present
+
+    - name: Start and enable Docker
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Add Ubuntu user to Docker group
+      ansible.builtin.user:
+        name: ubuntu
+        groups: docker
+        append: true
+
+    - name: Create application directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: '0750'
+      loop:
+        - /opt/ai-ecommerce
+        - /opt/ai-ecommerce/logs
+        - /opt/ai-ecommerce/config
+        - /opt/ai-ecommerce/backups

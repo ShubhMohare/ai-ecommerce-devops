@@ -409,3 +409,6 @@ backend/uploads/backups/
 /logging/elk/logs/backend.log
 /logging/elk/logs/frontend.log
 /ai/incident-analysis/incident_report.json
+
+# AWS private keys
+*.pem
