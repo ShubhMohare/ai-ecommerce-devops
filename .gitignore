@@ -412,3 +412,8 @@ backend/uploads/backups/
 
 # AWS private keys
 *.pem
+
+# Local Terraform setup and scan reports
+/provider.tf
+/.terraform.lock.hcl
+/security/reports/
