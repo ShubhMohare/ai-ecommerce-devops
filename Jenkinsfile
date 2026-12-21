@@ -189,6 +189,29 @@ pipeline {
                 }
             }
         }
+
+        stage('AWS Cloud Deployment') {
+            steps {
+                withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'aws-ec2-ssh',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    )
+                ]) {
+                    sh '''
+                        set -eu
+
+                        bash -o pipefail -c '
+                            docker save                               shubhmohare/ai-ecommerce-frontend:${BUILD_NUMBER}                               shubhmohare/ai-ecommerce-backend:${BUILD_NUMBER}                             | gzip | ssh -i "$SSH_KEY"                               -o StrictHostKeyChecking=yes                               "$SSH_USER@32.236.50.62"                               "gunzip | sudo docker load"
+                        '
+
+                        ansible-playbook                           -i ansible/aws-inventory.ini                           ansible/aws-deploy.yml                           -e "ansible_ssh_private_key_file=$SSH_KEY"                           -e "image_tag=${BUILD_NUMBER}"
+                    '''
+                }
+            }
+        }
+
     }
 
     post {
