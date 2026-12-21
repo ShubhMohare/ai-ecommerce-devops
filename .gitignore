@@ -405,3 +405,6 @@ public/workbox-*.js
 backend/uploads/backups/
 /backups/
 /kubernetes/secret.yaml
+
+/logging/elk/logs/backend.log
+/logging/elk/logs/frontend.log
